@@ -63,6 +63,31 @@ function agregarError(errores, hoja, fila, columna, mensaje) {
   errores.push({ hoja, fila, columna, mensaje });
 }
 
+function columnaALetra(numeroColumna) {
+  let numero = numeroColumna;
+  let letra = '';
+  while (numero > 0) {
+    const resto = (numero - 1) % 26;
+    letra = String.fromCharCode(65 + resto) + letra;
+    numero = Math.floor((numero - 1) / 26);
+  }
+  return letra;
+}
+
+function letraAColumna(letra) {
+  const limpia = String(letra ?? '').trim().toUpperCase();
+  if (!/^[A-Z]+$/.test(limpia)) return null;
+  let numero = 0;
+  for (const caracter of limpia) {
+    numero = numero * 26 + (caracter.charCodeAt(0) - 64);
+  }
+  return numero;
+}
+
+function filaSinDatos(row, columnas) {
+  return columnas.every((col) => texto(row.getCell(col).value) === '');
+}
+
 function parsearCortes(sheet, errores) {
   const requeridas = ['numero_corte', 'nombre_corte', 'ponderacion_corte'];
   const { encabezados, faltantes } = mapearEncabezados(sheet, requeridas);
@@ -463,6 +488,180 @@ const excelService = {
       }));
 
     return { programacion: { cortes: cortesProgramacion }, errores };
+  },
+
+  async generarPlantillaNotas({ evaluaciones = [], estudiantes = [], calificaciones = [] }) {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sistema de Tutorías Académicas';
+    workbook.created = new Date();
+
+    const notas = workbook.addWorksheet('Notas');
+    notas.columns = [
+      { header: 'cedula', key: 'cedula', width: 20 },
+      { header: 'nombre', key: 'nombre', width: 32 },
+      ...evaluaciones.map((evaluacion, indice) => ({
+        header: evaluacion.titulo,
+        key: `eval_${evaluacion.id ?? indice}`,
+        width: 16,
+      })),
+    ];
+
+    const calificacionesPorClave = new Map(
+      calificaciones.map((cal) => [
+        `${cal.inscripcion_id}:${cal.evaluacion_id}`,
+        cal.calificacion_obtenida,
+      ]),
+    );
+
+    for (const estudiante of estudiantes) {
+      const fila = {
+        cedula: estudiante.cedula,
+        nombre: estudiante.nombre,
+      };
+      evaluaciones.forEach((evaluacion, indice) => {
+        const calificacion = calificacionesPorClave.get(
+          `${estudiante.inscripcion_id}:${evaluacion.id}`,
+        );
+        fila[`eval_${evaluacion.id ?? indice}`] = calificacion ?? null;
+      });
+      notas.addRow(fila);
+    }
+
+    const mapa = workbook.addWorksheet('Mapa');
+    mapa.columns = [
+      { header: 'columna', key: 'columna', width: 10 },
+      { header: 'evaluacion_id', key: 'evaluacion_id', width: 16 },
+    ];
+    evaluaciones.forEach((evaluacion, indice) => {
+      const columna = columnaALetra(3 + indice);
+      mapa.addRow({ columna, evaluacion_id: evaluacion.id });
+    });
+    mapa.state = 'hidden';
+
+    for (const sheet of [notas, mapa]) {
+      sheet.getRow(1).font = { bold: true };
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
+  },
+
+  async parsearNotasExcel(buffer) {
+    if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'El archivo está vacío o es inválido');
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    try {
+      await workbook.xlsx.load(buffer);
+    } catch {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'No se pudo leer el archivo .xlsx');
+    }
+
+    const errores = [];
+    const sheetNotas = workbook.getWorksheet('Notas');
+    const sheetMapa = workbook.getWorksheet('Mapa');
+
+    if (!sheetNotas) agregarError(errores, 'Notas', 1, '', 'Falta la hoja "Notas"');
+    if (!sheetMapa) agregarError(errores, 'Mapa', 1, '', 'Falta la hoja "Mapa"');
+    if (errores.length > 0) return { filas: [], errores };
+
+    const { encabezados: encMapa, faltantes: faltanMapa } = mapearEncabezados(sheetMapa, [
+      'columna',
+      'evaluacion_id',
+    ]);
+    if (faltanMapa.length > 0) {
+      agregarError(
+        errores,
+        'Mapa',
+        1,
+        faltanMapa.join(', '),
+        `Faltan columnas obligatorias: ${faltanMapa.join(', ')}`,
+      );
+    }
+
+    const mapa = new Map();
+    if (faltanMapa.length === 0) {
+      sheetMapa.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+        if (rowNumber === 1) return;
+        const letra = texto(row.getCell(encMapa.columna).value);
+        const evaluacionId = numero(row.getCell(encMapa.evaluacion_id).value);
+        const columna = letraAColumna(letra);
+        if (!columna || !Number.isInteger(evaluacionId) || evaluacionId <= 0) {
+          agregarError(
+            errores,
+            'Mapa',
+            rowNumber,
+            'columna',
+            'Fila inválida en la hoja Mapa (columna y evaluacion_id)',
+          );
+          return;
+        }
+        mapa.set(columna, evaluacionId);
+      });
+      if (mapa.size === 0) {
+        agregarError(errores, 'Mapa', 2, 'evaluacion_id', 'La hoja Mapa no contiene evaluaciones');
+      }
+    }
+
+    const { encabezados: encNotas, faltantes: faltanNotas } = mapearEncabezados(sheetNotas, [
+      'cedula',
+      'nombre',
+    ]);
+    if (faltanNotas.length > 0) {
+      agregarError(
+        errores,
+        'Notas',
+        1,
+        faltanNotas.join(', '),
+        `Faltan columnas obligatorias: ${faltanNotas.join(', ')}`,
+      );
+    }
+
+    if (errores.length > 0) return { filas: [], errores };
+
+    const filas = [];
+    const columnasConDatos = [
+      encNotas.cedula,
+      encNotas.nombre,
+      ...mapa.keys(),
+    ];
+
+    sheetNotas.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+      if (rowNumber === 1) return;
+      if (filaSinDatos(row, columnasConDatos)) return;
+
+      const cedula = texto(row.getCell(encNotas.cedula).value);
+      const nombre = texto(row.getCell(encNotas.nombre).value);
+      const notas = [];
+
+      for (const [columnaNumero, evaluacionId] of mapa.entries()) {
+        const celda = row.getCell(columnaNumero);
+        const valorCrudo = valorCelda(celda);
+        if (valorCrudo === '' || valorCrudo === null || valorCrudo === undefined) continue;
+        const valor = numero(valorCrudo);
+        const encabezado = texto(sheetNotas.getRow(1).getCell(columnaNumero).value);
+        if (!Number.isFinite(valor)) {
+          agregarError(
+            errores,
+            'Notas',
+            rowNumber,
+            encabezado || columnaALetra(columnaNumero),
+            'La calificación debe ser un número',
+          );
+          continue;
+        }
+        notas.push({
+          evaluacion_id: evaluacionId,
+          calificacion_obtenida: valor,
+          columna: encabezado || columnaALetra(columnaNumero),
+        });
+      }
+
+      filas.push({ fila: rowNumber, cedula, nombre, notas });
+    });
+
+    return { filas, errores };
   },
 };
 
