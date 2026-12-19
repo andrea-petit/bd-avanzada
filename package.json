@@ -5,6 +5,9 @@
   "workspaces": [
     "server"
   ],
+  "overrides": {
+    "unzipper": "^0.12.5"
+  },
   "scripts": {
     "dev": "npm run dev -w server",
     "dev:server": "npm run dev -w server",
