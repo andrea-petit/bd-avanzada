@@ -287,7 +287,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 - [x] 1.3 Materias
 - [x] 1.4 Inscripciones
 - [x] `npm test` verde
-- [ ] Merge a `main` + tag `v0.2.0`
+- [x] Merge a `main` + tag `v0.2.0`
 
 ---
 
