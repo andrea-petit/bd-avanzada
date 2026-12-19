@@ -63,6 +63,22 @@ const notasModel = {
     return rows;
   },
 
+  async listarCalificacionesPorMateria(materiaId, client = db) {
+    const { rows } = await client.query(
+      `SELECT
+         ce.id,
+         ce.inscripcion_id,
+         ce.evaluacion_id,
+         ce.calificacion_obtenida::float8 AS calificacion_obtenida
+       FROM calificaciones_evaluacion ce
+       JOIN evaluaciones_corte e ON e.id = ce.evaluacion_id
+       JOIN cortes_programacion c ON c.id = e.corte_id
+       WHERE c.materia_id = $1`,
+      [materiaId],
+    );
+    return rows;
+  },
+
   async listarCalificacionesPorInscripcion(inscripcionId, client = db) {
     const { rows } = await client.query(
       `SELECT
