@@ -585,8 +585,8 @@ server/middlewares/validate.js    # zod sobre body/query/params
 ### DoD Fase 5
 - [x] 5.1 Gestión y estados
 - [x] 5.2 Material + extracción
-- [ ] 5.3 Servicio IA + prompts (mock)
-- [ ] 5.4 Chat
+- [x] 5.3 Servicio IA + prompts (mock)
+- [x] 5.4 Chat
 - [ ] 5.5 Cierre + reporte
 - [ ] 5.6 Solicitud estudiante
 - [ ] 5.7 Vencimiento + cron

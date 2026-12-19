@@ -36,6 +36,19 @@ export async function aprobar(req, res, next) {
   }
 }
 
+export async function enviarMensaje(req, res, next) {
+  try {
+    const data = await tutoriaService.enviarMensaje(
+      Number(req.params.id),
+      req.body.contenido,
+      req.user,
+    );
+    res.status(201).json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function subirMaterial(req, res, next) {
   try {
     const data = await tutoriaService.subirMaterial(Number(req.params.id), req.file, req.user);

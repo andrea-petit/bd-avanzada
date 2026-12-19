@@ -4,7 +4,10 @@ import inscripcionesModel from '../models/inscripciones.model.js';
 import materiasModel from '../models/materias.model.js';
 import programacionModel from '../models/programacion.model.js';
 import storageService from './storage.service.js';
+import aiService from './ai.service.js';
 import { HttpError } from '../utils/httpError.js';
+
+export const LIMITE_MENSAJES_TUTORIA = 40;
 
 export const DURACION_TUTORIA_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -240,6 +243,96 @@ const tutoriaService = {
       material_texto_extraido: textoExtraido,
     });
     return actualizada ?? { ...tutoria, material_url: subida.url, material_texto_extraido: textoExtraido };
+  },
+
+  async enviarMensaje(id, contenido, user) {
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    if (!esEstudianteDueno(tutoria, user)) {
+      throw new HttpError(
+        403,
+        'SIN_PERMISO',
+        'Solo el estudiante dueño puede enviar mensajes en esta tutoría',
+      );
+    }
+    if (tutoria.estado !== 'asignada' && tutoria.estado !== 'en_progreso') {
+      throw new HttpError(
+        409,
+        'TRANSICION_INVALIDA',
+        `No se pueden enviar mensajes en una tutoría en estado "${tutoria.estado}"`,
+      );
+    }
+
+    const totalMensajes = await tutoriasModel.contarMensajes(id);
+    if (totalMensajes >= LIMITE_MENSAJES_TUTORIA) {
+      throw new HttpError(
+        422,
+        'LIMITE_MENSAJES',
+        `Se alcanzó el límite de ${LIMITE_MENSAJES_TUTORIA} mensajes; debes cerrar la tutoría`,
+      );
+    }
+
+    const client = await db.connect();
+    let mensajeEstudiante;
+    let estado = tutoria.estado;
+    try {
+      await client.query('BEGIN');
+      mensajeEstudiante = await tutoriasModel.crearMensaje(
+        {
+          tutoria_id: id,
+          emisor: 'estudiante',
+          contenido,
+        },
+        client,
+      );
+      if (tutoria.estado === 'asignada') {
+        await tutoriasModel.actualizarEstado(id, 'en_progreso', client);
+        estado = 'en_progreso';
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // No ocultar el error original.
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+
+    const [historial, temas] = await Promise.all([
+      tutoriasModel.listarMensajes(id),
+      tutoriasModel.listarTemas(id),
+    ]);
+
+    // Decisión documentada: el mensaje del estudiante ya quedó guardado; si la IA
+    // falla se responde 502 y el siguiente envío reutiliza el historial completo.
+    const respuesta = await aiService.generarRespuestaTutoria({
+      tutoria,
+      materia: {
+        nombre: tutoria.materia_nombre,
+        codigo: tutoria.materia_codigo,
+      },
+      corte: tutoria.numero_corte
+        ? {
+            numero_corte: tutoria.numero_corte,
+            nombre_corte: tutoria.nombre_corte,
+          }
+        : null,
+      temas,
+      mensajes: historial,
+    });
+
+    const mensajeIa = await tutoriasModel.crearMensaje({
+      tutoria_id: id,
+      emisor: 'ia',
+      contenido: respuesta,
+    });
+
+    return { mensaje_estudiante: mensajeEstudiante, mensaje_ia: mensajeIa, estado };
   },
 
   async rechazar(id, user) {

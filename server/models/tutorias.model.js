@@ -249,6 +249,27 @@ const tutoriasModel = {
     return rows;
   },
 
+  async contarMensajes(tutoriaId, client = db) {
+    const { rows } = await client.query(
+      `SELECT COUNT(*)::int AS total
+       FROM mensajes_tutoria
+       WHERE tutoria_id = $1`,
+      [tutoriaId],
+    );
+    return rows[0]?.total ?? 0;
+  },
+
+  async actualizarEstado(id, estado, client = db) {
+    const { rows } = await client.query(
+      `UPDATE tutorias
+       SET estado = $2, updated_at = now()
+       WHERE id = $1
+       RETURNING ${COLUMNAS_TUTORIA}`,
+      [id, estado],
+    );
+    return rows[0] ?? null;
+  },
+
   async crearMensaje({ tutoria_id, emisor, contenido }, client = db) {
     const { rows } = await client.query(
       `INSERT INTO mensajes_tutoria (tutoria_id, emisor, contenido)

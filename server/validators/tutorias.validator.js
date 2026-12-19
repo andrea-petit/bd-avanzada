@@ -29,3 +29,11 @@ export const aprobarTutoriaSchema = z.object({
   tema_ids: temaIdsSchema.optional(),
   material_url: z.string().trim().max(2048, 'material_url demasiado largo').optional(),
 });
+
+export const enviarMensajeSchema = z.object({
+  contenido: z
+    .string({ message: 'El contenido es obligatorio' })
+    .trim()
+    .min(1, 'El contenido no puede estar vacío')
+    .max(2000, 'El contenido no puede superar 2000 caracteres'),
+});
