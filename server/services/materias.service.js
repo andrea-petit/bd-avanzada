@@ -65,7 +65,7 @@ export async function obtenerMateriaGestionable(materiaId, user) {
   throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos sobre esta materia');
 }
 
-async function obtenerMateriaVisible(materiaId, user) {
+export async function obtenerMateriaVisible(materiaId, user) {
   const materia = await materiasModel.buscarPorId(materiaId);
   if (!materia) {
     throw new HttpError(404, 'MATERIA_NO_ENCONTRADA', 'Materia no encontrada');

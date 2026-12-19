@@ -338,10 +338,10 @@ server/middlewares/validate.js    # zod sobre body/query/params
 **Commit:** `feat(programacion): agregar plantilla e importacion excel de programacion`
 
 ### DoD Fase 2
-- [ ] 2.1 API programación
-- [ ] 2.2 Excel programación
-- [ ] `npm test` verde
-- [ ] Merge a `main` + tag `v0.3.0`
+- [x] 2.1 API programación
+- [x] 2.2 Excel programación
+- [x] `npm test` verde
+- [x] Merge a `main` + tag `v0.3.0`
 
 ---
 

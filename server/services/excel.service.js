@@ -1,0 +1,469 @@
+import ExcelJS from 'exceljs';
+import { HttpError } from '../utils/httpError.js';
+
+const TOLERANCIA = 0.01;
+
+function normalizarTexto(valor) {
+  return String(valor ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function valorCelda(cell) {
+  const valor = cell?.value;
+  if (valor === null || valor === undefined) return '';
+  if (valor instanceof Date) return valor;
+  if (typeof valor === 'object') {
+    if (Array.isArray(valor.richText)) {
+      return valor.richText.map((parte) => parte.text ?? '').join('');
+    }
+    if (valor.result !== undefined) return valor.result;
+    if (valor.text !== undefined) return valor.text;
+    if (valor.hyperlink !== undefined) return valor.text ?? valor.hyperlink;
+  }
+  return valor;
+}
+
+function texto(valor) {
+  const v = valorCelda({ value: valor });
+  return String(v ?? '').trim();
+}
+
+function numero(valor) {
+  const v = valorCelda({ value: valor });
+  if (v === '' || v === null || v === undefined) return null;
+  if (typeof v === 'number') return v;
+  const parsed = Number(String(v).trim().replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : NaN;
+}
+
+function filaVacia(row, columnas) {
+  return columnas.every((col) => texto(row.getCell(col).value) === '');
+}
+
+function mapearEncabezados(sheet, requeridas) {
+  const encabezados = {};
+  const row = sheet.getRow(1);
+  row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+    const nombre = normalizarTexto(valorCelda(cell));
+    if (nombre) encabezados[nombre] = colNumber;
+  });
+
+  const faltantes = requeridas.filter((col) => !encabezados[normalizarTexto(col)]);
+  return { encabezados, faltantes };
+}
+
+function sumaCasiIgual(total, esperado) {
+  return Math.abs(total - esperado) <= TOLERANCIA;
+}
+
+function agregarError(errores, hoja, fila, columna, mensaje) {
+  errores.push({ hoja, fila, columna, mensaje });
+}
+
+function parsearCortes(sheet, errores) {
+  const requeridas = ['numero_corte', 'nombre_corte', 'ponderacion_corte'];
+  const { encabezados, faltantes } = mapearEncabezados(sheet, requeridas);
+  if (faltantes.length > 0) {
+    agregarError(
+      errores,
+      'Cortes',
+      1,
+      faltantes.join(', '),
+      `Faltan columnas obligatorias: ${faltantes.join(', ')}`,
+    );
+    return [];
+  }
+
+  const cortes = [];
+  const vistos = new Set();
+  sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber === 1) return;
+    if (filaVacia(row, Object.values(encabezados))) return;
+
+    const numeroCorte = numero(row.getCell(encabezados.numero_corte).value);
+    const nombreCorte = texto(row.getCell(encabezados.nombre_corte).value);
+    const ponderacion = numero(row.getCell(encabezados.ponderacion_corte).value);
+
+    let valido = true;
+    if (!Number.isInteger(numeroCorte) || numeroCorte < 1 || numeroCorte > 4) {
+      agregarError(errores, 'Cortes', rowNumber, 'numero_corte', 'Debe ser un entero entre 1 y 4');
+      valido = false;
+    } else if (vistos.has(numeroCorte)) {
+      agregarError(errores, 'Cortes', rowNumber, 'numero_corte', 'numero_corte repetido');
+      valido = false;
+    }
+    if (!nombreCorte) {
+      agregarError(errores, 'Cortes', rowNumber, 'nombre_corte', 'El nombre del corte es obligatorio');
+      valido = false;
+    }
+    if (!Number.isFinite(ponderacion) || ponderacion <= 0 || ponderacion > 100) {
+      agregarError(
+        errores,
+        'Cortes',
+        rowNumber,
+        'ponderacion_corte',
+        'Debe ser un número mayor que 0 y menor o igual a 100',
+      );
+      valido = false;
+    }
+
+    if (Number.isInteger(numeroCorte)) vistos.add(numeroCorte);
+    if (valido) {
+      cortes.push({
+        fila: rowNumber,
+        numero_corte: numeroCorte,
+        nombre_corte: nombreCorte,
+        ponderacion_corte: ponderacion,
+      });
+    }
+  });
+
+  if (cortes.length !== 4) {
+    agregarError(errores, 'Cortes', 1, 'numero_corte', 'Deben existir exactamente 4 cortes');
+  }
+
+  const suma = cortes.reduce((acc, corte) => acc + corte.ponderacion_corte, 0);
+  if (cortes.length > 0 && !sumaCasiIgual(suma, 100)) {
+    for (const corte of cortes) {
+      agregarError(
+        errores,
+        'Cortes',
+        corte.fila,
+        'ponderacion_corte',
+        `La suma de ponderaciones de cortes debe ser 100 (actual: ${suma})`,
+      );
+    }
+  }
+
+  return cortes;
+}
+
+function parsearTemas(sheet, cortes, errores) {
+  const requeridas = ['numero_corte', 'titulo', 'descripcion', 'orden'];
+  const { encabezados, faltantes } = mapearEncabezados(sheet, requeridas);
+  if (faltantes.length > 0) {
+    agregarError(
+      errores,
+      'Temas',
+      1,
+      faltantes.join(', '),
+      `Faltan columnas obligatorias: ${faltantes.join(', ')}`,
+    );
+    return [];
+  }
+
+  const numerosCorte = new Set(cortes.map((corte) => corte.numero_corte));
+  const temas = [];
+  const ordenesPorCorte = new Map();
+
+  sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber === 1) return;
+    if (filaVacia(row, Object.values(encabezados))) return;
+
+    const numeroCorte = numero(row.getCell(encabezados.numero_corte).value);
+    const titulo = texto(row.getCell(encabezados.titulo).value);
+    const descripcion = texto(row.getCell(encabezados.descripcion).value);
+    const orden = numero(row.getCell(encabezados.orden).value);
+
+    let valido = true;
+    if (!Number.isInteger(numeroCorte) || !numerosCorte.has(numeroCorte)) {
+      agregarError(
+        errores,
+        'Temas',
+        rowNumber,
+        'numero_corte',
+        'El corte indicado no existe en la hoja Cortes',
+      );
+      valido = false;
+    }
+    if (!titulo) {
+      agregarError(errores, 'Temas', rowNumber, 'titulo', 'El título del tema es obligatorio');
+      valido = false;
+    }
+    if (!Number.isInteger(orden) || orden <= 0) {
+      agregarError(errores, 'Temas', rowNumber, 'orden', 'Debe ser un entero mayor que 0');
+      valido = false;
+    } else if (Number.isInteger(numeroCorte)) {
+      if (!ordenesPorCorte.has(numeroCorte)) ordenesPorCorte.set(numeroCorte, new Set());
+      const ordenes = ordenesPorCorte.get(numeroCorte);
+      if (ordenes.has(orden)) {
+        agregarError(
+          errores,
+          'Temas',
+          rowNumber,
+          'orden',
+          `El orden ${orden} está repetido en el corte ${numeroCorte}`,
+        );
+        valido = false;
+      } else {
+        ordenes.add(orden);
+      }
+    }
+
+    if (valido) {
+      temas.push({
+        fila: rowNumber,
+        numero_corte: numeroCorte,
+        titulo,
+        descripcion: descripcion || null,
+        orden,
+      });
+    }
+  });
+
+  return temas;
+}
+
+function parsearEvaluaciones(sheet, cortes, temas, errores) {
+  const requeridas = ['numero_corte', 'titulo', 'ponderacion', 'nota_maxima', 'temas'];
+  const { encabezados, faltantes } = mapearEncabezados(sheet, requeridas);
+  if (faltantes.length > 0) {
+    agregarError(
+      errores,
+      'Evaluaciones',
+      1,
+      faltantes.join(', '),
+      `Faltan columnas obligatorias: ${faltantes.join(', ')}`,
+    );
+    return [];
+  }
+
+  const numerosCorte = new Set(cortes.map((corte) => corte.numero_corte));
+  const temasPorCorte = new Map();
+  for (const tema of temas) {
+    if (!temasPorCorte.has(tema.numero_corte)) temasPorCorte.set(tema.numero_corte, new Set());
+    temasPorCorte.get(tema.numero_corte).add(normalizarTexto(tema.titulo));
+  }
+
+  const evaluaciones = [];
+  sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber === 1) return;
+    if (filaVacia(row, Object.values(encabezados))) return;
+
+    const numeroCorte = numero(row.getCell(encabezados.numero_corte).value);
+    const titulo = texto(row.getCell(encabezados.titulo).value);
+    const ponderacion = numero(row.getCell(encabezados.ponderacion).value);
+    const notaMaximaCruda = row.getCell(encabezados.nota_maxima).value;
+    const notaMaxima =
+      texto(notaMaximaCruda) === '' ? 20 : numero(notaMaximaCruda);
+    const temasTexto = texto(row.getCell(encabezados.temas).value);
+
+    let valido = true;
+    if (!Number.isInteger(numeroCorte) || !numerosCorte.has(numeroCorte)) {
+      agregarError(
+        errores,
+        'Evaluaciones',
+        rowNumber,
+        'numero_corte',
+        'El corte indicado no existe en la hoja Cortes',
+      );
+      valido = false;
+    }
+    if (!titulo) {
+      agregarError(
+        errores,
+        'Evaluaciones',
+        rowNumber,
+        'titulo',
+        'El título de la evaluación es obligatorio',
+      );
+      valido = false;
+    }
+    if (!Number.isFinite(ponderacion) || ponderacion <= 0 || ponderacion > 100) {
+      agregarError(
+        errores,
+        'Evaluaciones',
+        rowNumber,
+        'ponderacion',
+        'Debe ser un número mayor que 0 y menor o igual a 100',
+      );
+      valido = false;
+    }
+    if (!Number.isFinite(notaMaxima) || notaMaxima <= 0) {
+      agregarError(
+        errores,
+        'Evaluaciones',
+        rowNumber,
+        'nota_maxima',
+        'Debe ser un número mayor que 0',
+      );
+      valido = false;
+    }
+
+    const temaTitulos = temasTexto
+      ? temasTexto
+          .split(';')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      : [];
+
+    if (Number.isInteger(numeroCorte) && temaTitulos.length > 0) {
+      const disponibles = temasPorCorte.get(numeroCorte) ?? new Set();
+      for (const tituloTema of temaTitulos) {
+        if (!disponibles.has(normalizarTexto(tituloTema))) {
+          agregarError(
+            errores,
+            'Evaluaciones',
+            rowNumber,
+            'temas',
+            `El tema "${tituloTema}" no existe en el corte ${numeroCorte}`,
+          );
+          valido = false;
+        }
+      }
+    }
+
+    if (valido) {
+      evaluaciones.push({
+        fila: rowNumber,
+        numero_corte: numeroCorte,
+        titulo,
+        ponderacion,
+        nota_maxima: notaMaxima,
+        tema_titulos: temaTitulos,
+      });
+    }
+  });
+
+  for (const corte of cortes) {
+    const delCorte = evaluaciones.filter((ev) => ev.numero_corte === corte.numero_corte);
+    const suma = delCorte.reduce((acc, ev) => acc + ev.ponderacion, 0);
+    if (delCorte.length === 0) {
+      agregarError(
+        errores,
+        'Evaluaciones',
+        2,
+        'ponderacion',
+        `El corte ${corte.numero_corte} debe tener evaluaciones que sumen 100`,
+      );
+    } else if (!sumaCasiIgual(suma, 100)) {
+      for (const ev of delCorte) {
+        agregarError(
+          errores,
+          'Evaluaciones',
+          ev.fila,
+          'ponderacion',
+          `Las evaluaciones del corte ${corte.numero_corte} deben sumar 100 (actual: ${suma})`,
+        );
+      }
+    }
+  }
+
+  return evaluaciones;
+}
+
+const excelService = {
+  async generarPlantillaProgramacion() {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sistema de Tutorías Académicas';
+    workbook.created = new Date();
+
+    const cortes = workbook.addWorksheet('Cortes');
+    cortes.columns = [
+      { header: 'numero_corte', key: 'numero_corte', width: 16 },
+      { header: 'nombre_corte', key: 'nombre_corte', width: 28 },
+      { header: 'ponderacion_corte', key: 'ponderacion_corte', width: 22 },
+    ];
+    for (let i = 1; i <= 4; i += 1) {
+      cortes.addRow({ numero_corte: i, nombre_corte: `Corte ${i}`, ponderacion_corte: 25 });
+    }
+
+    const temas = workbook.addWorksheet('Temas');
+    temas.columns = [
+      { header: 'numero_corte', key: 'numero_corte', width: 16 },
+      { header: 'titulo', key: 'titulo', width: 32 },
+      { header: 'descripcion', key: 'descripcion', width: 40 },
+      { header: 'orden', key: 'orden', width: 10 },
+    ];
+
+    const evaluaciones = workbook.addWorksheet('Evaluaciones');
+    evaluaciones.columns = [
+      { header: 'numero_corte', key: 'numero_corte', width: 16 },
+      { header: 'titulo', key: 'titulo', width: 32 },
+      { header: 'ponderacion', key: 'ponderacion', width: 14 },
+      { header: 'nota_maxima', key: 'nota_maxima', width: 14 },
+      { header: 'temas', key: 'temas', width: 40 },
+    ];
+    for (let i = 1; i <= 4; i += 1) {
+      evaluaciones.addRow({
+        numero_corte: i,
+        titulo: `Evaluación 1`,
+        ponderacion: 100,
+        nota_maxima: 20,
+        temas: '',
+      });
+    }
+
+    for (const sheet of [cortes, temas, evaluaciones]) {
+      const header = sheet.getRow(1);
+      header.font = { bold: true };
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
+  },
+
+  async parsearProgramacionExcel(buffer) {
+    if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'El archivo está vacío o es inválido');
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    try {
+      await workbook.xlsx.load(buffer);
+    } catch {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'No se pudo leer el archivo .xlsx');
+    }
+
+    const errores = [];
+    const hojasRequeridas = ['Cortes', 'Temas', 'Evaluaciones'];
+    const hojas = {};
+    for (const nombre of hojasRequeridas) {
+      const sheet = workbook.getWorksheet(nombre);
+      if (!sheet) {
+        agregarError(errores, nombre, 1, '', `Falta la hoja "${nombre}"`);
+      }
+      hojas[nombre] = sheet;
+    }
+
+    if (errores.length > 0) {
+      return { programacion: { cortes: [] }, errores };
+    }
+
+    const cortes = parsearCortes(hojas.Cortes, errores);
+    const temas = parsearTemas(hojas.Temas, cortes, errores);
+    const evaluaciones = parsearEvaluaciones(hojas.Evaluaciones, cortes, temas, errores);
+
+    const cortesProgramacion = cortes
+      .slice()
+      .sort((a, b) => a.numero_corte - b.numero_corte)
+      .map((corte) => ({
+        numero_corte: corte.numero_corte,
+        nombre_corte: corte.nombre_corte,
+        ponderacion_corte: corte.ponderacion_corte,
+        temas: temas
+          .filter((tema) => tema.numero_corte === corte.numero_corte)
+          .sort((a, b) => a.orden - b.orden)
+          .map((tema) => ({
+            titulo: tema.titulo,
+            descripcion: tema.descripcion,
+            orden: tema.orden,
+          })),
+        evaluaciones: evaluaciones
+          .filter((ev) => ev.numero_corte === corte.numero_corte)
+          .map((ev) => ({
+            titulo: ev.titulo,
+            ponderacion: ev.ponderacion,
+            nota_maxima: ev.nota_maxima,
+            tema_titulos: ev.tema_titulos,
+          })),
+      }));
+
+    return { programacion: { cortes: cortesProgramacion }, errores };
+  },
+};
+
+export default excelService;
