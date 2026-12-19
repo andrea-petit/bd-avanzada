@@ -591,8 +591,8 @@ server/middlewares/validate.js    # zod sobre body/query/params
 - [x] 5.6 Solicitud estudiante
 - [x] 5.7 Vencimiento + cron
 - [ ] 5.8 Prueba real OpenRouter (pendiente de credenciales; guía en `README.md`)
-- [ ] `npm test` verde
-- [ ] Merge a `main` + tag `v0.6.0`
+- [x] `npm test` verde (181 tests)
+- [x] Merge a `main` + tag `v0.6.0`
 
 ---
 
