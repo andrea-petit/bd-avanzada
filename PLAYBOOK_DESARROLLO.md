@@ -473,7 +473,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 **Commit:** `feat(alertas): agregar listado y marcado de leidas`
 
 ### DoD Fase 4
-- [ ] 4.1 Reglas puras + tests
+- [x] 4.1 Reglas puras + tests
 - [ ] 4.2 Persistencia + hook + endpoint
 - [ ] 4.3 API alertas
 - [ ] `npm test` verde
