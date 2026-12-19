@@ -4,6 +4,7 @@ import cors from 'cors';
 import env from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import usuariosRoutes from './routes/usuarios.routes.js';
 import { errorHandler, notFound } from './middlewares/error.js';
 
 const app = express();
@@ -27,6 +28,7 @@ app.use(express.json({ limit: '1mb' }));
 
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/usuarios', usuariosRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
