@@ -341,7 +341,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 - [x] 2.1 API programación
 - [x] 2.2 Excel programación
 - [x] `npm test` verde
-- [ ] Merge a `main` + tag `v0.3.0`
+- [x] Merge a `main` + tag `v0.3.0`
 
 ---
 
