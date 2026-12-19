@@ -63,6 +63,42 @@ function agregarError(errores, hoja, fila, columna, mensaje) {
   errores.push({ hoja, fila, columna, mensaje });
 }
 
+function columnaALetra(numeroColumna) {
+  let numero = numeroColumna;
+  let letra = '';
+  while (numero > 0) {
+    const resto = (numero - 1) % 26;
+    letra = String.fromCharCode(65 + resto) + letra;
+    numero = Math.floor((numero - 1) / 26);
+  }
+  return letra;
+}
+
+function letraAColumna(letra) {
+  const limpia = String(letra ?? '').trim().toUpperCase();
+  if (!/^[A-Z]+$/.test(limpia)) return null;
+  let numero = 0;
+  for (const caracter of limpia) {
+    numero = numero * 26 + (caracter.charCodeAt(0) - 64);
+  }
+  return numero;
+}
+
+function filaSinDatos(row, columnas) {
+  return columnas.every((col) => texto(row.getCell(col).value) === '');
+}
+
+function esFechaValida(fecha) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const date = new Date(Date.UTC(anio, mes - 1, dia));
+  return (
+    date.getUTCFullYear() === anio &&
+    date.getUTCMonth() === mes - 1 &&
+    date.getUTCDate() === dia
+  );
+}
+
 function parsearCortes(sheet, errores) {
   const requeridas = ['numero_corte', 'nombre_corte', 'ponderacion_corte'];
   const { encabezados, faltantes } = mapearEncabezados(sheet, requeridas);
@@ -463,6 +499,346 @@ const excelService = {
       }));
 
     return { programacion: { cortes: cortesProgramacion }, errores };
+  },
+
+  async generarPlantillaNotas({ evaluaciones = [], estudiantes = [], calificaciones = [] }) {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sistema de Tutorías Académicas';
+    workbook.created = new Date();
+
+    const notas = workbook.addWorksheet('Notas');
+    notas.columns = [
+      { header: 'cedula', key: 'cedula', width: 20 },
+      { header: 'nombre', key: 'nombre', width: 32 },
+      ...evaluaciones.map((evaluacion, indice) => ({
+        header: evaluacion.titulo,
+        key: `eval_${evaluacion.id ?? indice}`,
+        width: 16,
+      })),
+    ];
+
+    const calificacionesPorClave = new Map(
+      calificaciones.map((cal) => [
+        `${cal.inscripcion_id}:${cal.evaluacion_id}`,
+        cal.calificacion_obtenida,
+      ]),
+    );
+
+    for (const estudiante of estudiantes) {
+      const fila = {
+        cedula: estudiante.cedula,
+        nombre: estudiante.nombre,
+      };
+      evaluaciones.forEach((evaluacion, indice) => {
+        const calificacion = calificacionesPorClave.get(
+          `${estudiante.inscripcion_id}:${evaluacion.id}`,
+        );
+        fila[`eval_${evaluacion.id ?? indice}`] = calificacion ?? null;
+      });
+      notas.addRow(fila);
+    }
+
+    const mapa = workbook.addWorksheet('Mapa');
+    mapa.columns = [
+      { header: 'columna', key: 'columna', width: 10 },
+      { header: 'evaluacion_id', key: 'evaluacion_id', width: 16 },
+    ];
+    evaluaciones.forEach((evaluacion, indice) => {
+      const columna = columnaALetra(3 + indice);
+      mapa.addRow({ columna, evaluacion_id: evaluacion.id });
+    });
+    mapa.state = 'hidden';
+
+    for (const sheet of [notas, mapa]) {
+      sheet.getRow(1).font = { bold: true };
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
+  },
+
+  async parsearNotasExcel(buffer) {
+    if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'El archivo está vacío o es inválido');
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    try {
+      await workbook.xlsx.load(buffer);
+    } catch {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'No se pudo leer el archivo .xlsx');
+    }
+
+    const errores = [];
+    const sheetNotas = workbook.getWorksheet('Notas');
+    const sheetMapa = workbook.getWorksheet('Mapa');
+
+    if (!sheetNotas) agregarError(errores, 'Notas', 1, '', 'Falta la hoja "Notas"');
+    if (!sheetMapa) agregarError(errores, 'Mapa', 1, '', 'Falta la hoja "Mapa"');
+    if (errores.length > 0) return { filas: [], errores };
+
+    const { encabezados: encMapa, faltantes: faltanMapa } = mapearEncabezados(sheetMapa, [
+      'columna',
+      'evaluacion_id',
+    ]);
+    if (faltanMapa.length > 0) {
+      agregarError(
+        errores,
+        'Mapa',
+        1,
+        faltanMapa.join(', '),
+        `Faltan columnas obligatorias: ${faltanMapa.join(', ')}`,
+      );
+    }
+
+    const mapa = new Map();
+    if (faltanMapa.length === 0) {
+      sheetMapa.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+        if (rowNumber === 1) return;
+        const letra = texto(row.getCell(encMapa.columna).value);
+        const evaluacionId = numero(row.getCell(encMapa.evaluacion_id).value);
+        const columna = letraAColumna(letra);
+        if (!columna || !Number.isInteger(evaluacionId) || evaluacionId <= 0) {
+          agregarError(
+            errores,
+            'Mapa',
+            rowNumber,
+            'columna',
+            'Fila inválida en la hoja Mapa (columna y evaluacion_id)',
+          );
+          return;
+        }
+        mapa.set(columna, evaluacionId);
+      });
+      if (mapa.size === 0) {
+        agregarError(errores, 'Mapa', 2, 'evaluacion_id', 'La hoja Mapa no contiene evaluaciones');
+      }
+    }
+
+    const { encabezados: encNotas, faltantes: faltanNotas } = mapearEncabezados(sheetNotas, [
+      'cedula',
+      'nombre',
+    ]);
+    if (faltanNotas.length > 0) {
+      agregarError(
+        errores,
+        'Notas',
+        1,
+        faltanNotas.join(', '),
+        `Faltan columnas obligatorias: ${faltanNotas.join(', ')}`,
+      );
+    }
+
+    if (errores.length > 0) return { filas: [], errores };
+
+    const filas = [];
+    const columnasConDatos = [
+      encNotas.cedula,
+      encNotas.nombre,
+      ...mapa.keys(),
+    ];
+
+    sheetNotas.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+      if (rowNumber === 1) return;
+      if (filaSinDatos(row, columnasConDatos)) return;
+
+      const cedula = texto(row.getCell(encNotas.cedula).value);
+      const nombre = texto(row.getCell(encNotas.nombre).value);
+      const notas = [];
+
+      for (const [columnaNumero, evaluacionId] of mapa.entries()) {
+        const celda = row.getCell(columnaNumero);
+        const valorCrudo = valorCelda(celda);
+        if (valorCrudo === '' || valorCrudo === null || valorCrudo === undefined) continue;
+        const valor = numero(valorCrudo);
+        const encabezado = texto(sheetNotas.getRow(1).getCell(columnaNumero).value);
+        if (!Number.isFinite(valor)) {
+          agregarError(
+            errores,
+            'Notas',
+            rowNumber,
+            encabezado || columnaALetra(columnaNumero),
+            'La calificación debe ser un número',
+          );
+          continue;
+        }
+        notas.push({
+          evaluacion_id: evaluacionId,
+          calificacion_obtenida: valor,
+          columna: encabezado || columnaALetra(columnaNumero),
+        });
+      }
+
+      filas.push({ fila: rowNumber, cedula, nombre, notas });
+    });
+
+    return { filas, errores };
+  },
+
+  async generarPlantillaAsistencia() {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'Sistema de Tutorías Académicas';
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet('Asistencia');
+    sheet.columns = [
+      { header: 'cedula', key: 'cedula', width: 20 },
+      { header: 'nombre', key: 'nombre', width: 32 },
+      { header: 'fecha', key: 'fecha', width: 14 },
+      { header: 'estado', key: 'estado', width: 16 },
+      { header: 'numero_corte', key: 'numero_corte', width: 16 },
+      { header: 'alerta_manual_asistencia', key: 'alerta_manual_asistencia', width: 26 },
+    ];
+    sheet.getRow(1).font = { bold: true };
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
+  },
+
+  async parsearAsistenciaExcel(buffer) {
+    if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'El archivo está vacío o es inválido');
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    try {
+      await workbook.xlsx.load(buffer);
+    } catch {
+      throw new HttpError(400, 'ARCHIVO_INVALIDO', 'No se pudo leer el archivo .xlsx');
+    }
+
+    const errores = [];
+    const sheet = workbook.getWorksheet('Asistencia');
+    if (!sheet) {
+      agregarError(errores, 'Asistencia', 1, '', 'Falta la hoja "Asistencia"');
+      return { filas: [], errores };
+    }
+
+    const { encabezados, faltantes } = mapearEncabezados(sheet, ['cedula', 'fecha', 'estado']);
+    if (faltantes.length > 0) {
+      agregarError(
+        errores,
+        'Asistencia',
+        1,
+        faltantes.join(', '),
+        `Faltan columnas obligatorias: ${faltantes.join(', ')}`,
+      );
+      return { filas: [], errores };
+    }
+
+    const colNombre = encabezados.nombre;
+    const colCorte = encabezados.numero_corte;
+    const colAlerta = encabezados.alerta_manual_asistencia;
+    const columnasConDatos = Object.values(encabezados);
+    const estadosValidos = new Set(['presente', 'ausente', 'justificado']);
+    const filas = [];
+
+    sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+      if (rowNumber === 1) return;
+      if (filaSinDatos(row, columnasConDatos)) return;
+
+      const cedula = texto(row.getCell(encabezados.cedula).value);
+      const nombre = colNombre ? texto(row.getCell(colNombre).value) : '';
+
+      const fechaCruda = valorCelda(row.getCell(encabezados.fecha));
+      let fecha = '';
+      if (fechaCruda instanceof Date) {
+        const anio = fechaCruda.getUTCFullYear();
+        const mes = String(fechaCruda.getUTCMonth() + 1).padStart(2, '0');
+        const dia = String(fechaCruda.getUTCDate()).padStart(2, '0');
+        fecha = `${anio}-${mes}-${dia}`;
+      } else {
+        fecha = String(fechaCruda ?? '').trim();
+      }
+
+      const estado = texto(row.getCell(encabezados.estado).value).toLowerCase();
+
+      let valido = true;
+      if (!esFechaValida(fecha)) {
+        agregarError(
+          errores,
+          'Asistencia',
+          rowNumber,
+          'fecha',
+          'fecha debe tener formato YYYY-MM-DD',
+        );
+        valido = false;
+      }
+      if (!estadosValidos.has(estado)) {
+        agregarError(
+          errores,
+          'Asistencia',
+          rowNumber,
+          'estado',
+          'estado debe ser presente, ausente o justificado',
+        );
+        valido = false;
+      }
+
+      let numeroCorte = null;
+      if (colCorte) {
+        const valorCorte = valorCelda(row.getCell(colCorte));
+        if (valorCorte !== '' && valorCorte !== null && valorCorte !== undefined) {
+          const corteNum = numero(valorCorte);
+          if (!Number.isInteger(corteNum) || corteNum < 1 || corteNum > 4) {
+            agregarError(
+              errores,
+              'Asistencia',
+              rowNumber,
+              'numero_corte',
+              'numero_corte debe ser un entero entre 1 y 4',
+            );
+            valido = false;
+          } else {
+            numeroCorte = corteNum;
+          }
+        }
+      }
+
+      let alertaManual = false;
+      if (colAlerta) {
+        const valorAlerta = valorCelda(row.getCell(colAlerta));
+        if (valorAlerta !== '' && valorAlerta !== null && valorAlerta !== undefined) {
+          if (typeof valorAlerta === 'boolean') {
+            alertaManual = valorAlerta;
+          } else {
+            const normalizado = normalizarTexto(valorAlerta);
+            if (normalizado === 'si' || normalizado === 'true' || normalizado === '1') {
+              alertaManual = true;
+            } else if (
+              normalizado === 'no' ||
+              normalizado === 'false' ||
+              normalizado === '0'
+            ) {
+              alertaManual = false;
+            } else {
+              agregarError(
+                errores,
+                'Asistencia',
+                rowNumber,
+                'alerta_manual_asistencia',
+                'alerta_manual_asistencia debe ser SI o NO',
+              );
+              valido = false;
+            }
+          }
+        }
+      }
+
+      if (valido) {
+        filas.push({
+          fila: rowNumber,
+          cedula,
+          nombre,
+          fecha,
+          estado,
+          numero_corte: numeroCorte,
+          alerta_manual_asistencia: alertaManual,
+        });
+      }
+    });
+
+    return { filas, errores };
   },
 };
 
