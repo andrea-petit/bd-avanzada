@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+export const estadosTutoria = [
+  'sugerida',
+  'asignada',
+  'en_progreso',
+  'completada',
+  'vencida',
+  'rechazada',
+];
+
+export const listarTutoriasQuerySchema = z.object({
+  estado: z.enum(estadosTutoria, { message: 'estado inválido' }).optional(),
+  materia_id: z.coerce.number().int().positive('materia_id inválido').optional(),
+});
+
+const temaIdsSchema = z
+  .array(z.coerce.number().int().positive('tema_id inválido'))
+  .max(50, 'Demasiados temas');
+
+export const crearTutoriaSchema = z.object({
+  inscripcion_id: z.coerce.number().int().positive('inscripcion_id inválido'),
+  corte_id: z.coerce.number().int().positive('corte_id inválido').nullable().optional(),
+  tema_ids: temaIdsSchema.optional().default([]),
+  motivo: z.string().trim().max(1000, 'El motivo es demasiado largo').optional(),
+});
+
+export const aprobarTutoriaSchema = z.object({
+  tema_ids: temaIdsSchema.optional(),
+  material_url: z.string().trim().max(2048, 'material_url demasiado largo').optional(),
+});

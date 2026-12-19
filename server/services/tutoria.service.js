@@ -1,0 +1,222 @@
+import db from '../config/db.js';
+import tutoriasModel from '../models/tutorias.model.js';
+import inscripcionesModel from '../models/inscripciones.model.js';
+import materiasModel from '../models/materias.model.js';
+import programacionModel from '../models/programacion.model.js';
+import { HttpError } from '../utils/httpError.js';
+
+export const DURACION_TUTORIA_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function calcularFechasTutoria(ahora = new Date()) {
+  return {
+    fecha_asignacion: ahora,
+    fecha_limite: new Date(ahora.getTime() + DURACION_TUTORIA_MS),
+  };
+}
+
+function esAdmin(user) {
+  return user.rol === 'admin';
+}
+
+function esProfesorDueno(tutoria, user) {
+  return user.rol === 'profesor' && Number(tutoria.profesor_id) === Number(user.id);
+}
+
+function esEstudianteDueno(tutoria, user) {
+  return user.rol === 'estudiante' && Number(tutoria.estudiante_id) === Number(user.id);
+}
+
+function puedeVerTutoria(tutoria, user) {
+  return esAdmin(user) || esProfesorDueno(tutoria, user) || esEstudianteDueno(tutoria, user);
+}
+
+function exigirProfesorDueno(tutoria, user) {
+  if (!(esAdmin(user) || esProfesorDueno(tutoria, user))) {
+    throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos sobre esta tutoría');
+  }
+}
+
+async function validarTemasDeMateria(materiaId, temaIds) {
+  const temas = await programacionModel.buscarTemasPorMateria(materiaId);
+  const idsMateria = new Set(temas.map((tema) => Number(tema.id)));
+  const invalidos = temaIds.filter((id) => !idsMateria.has(Number(id)));
+  if (invalidos.length > 0) {
+    throw new HttpError(
+      400,
+      'VALIDACION',
+      'Los temas no pertenecen a la materia',
+      invalidos.map((id) => ({
+        path: 'tema_ids',
+        message: `El tema ${id} no pertenece a la materia`,
+      })),
+    );
+  }
+  return [...new Set(temaIds.map(Number))];
+}
+
+const tutoriaService = {
+  async listar(user, filtros = {}) {
+    const base = {
+      estado: filtros.estado ?? null,
+      materia_id: filtros.materia_id ?? null,
+    };
+    if (user.rol === 'admin') {
+      return tutoriasModel.listar(base);
+    }
+    if (user.rol === 'profesor') {
+      return tutoriasModel.listar({ ...base, profesor_id: user.id });
+    }
+    if (user.rol === 'estudiante') {
+      return tutoriasModel.listar({ ...base, estudiante_id: user.id });
+    }
+    throw new HttpError(403, 'SIN_PERMISO', 'Rol no permitido');
+  },
+
+  async obtenerDetalle(id, user) {
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    if (!puedeVerTutoria(tutoria, user)) {
+      throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos sobre esta tutoría');
+    }
+    const [temas, mensajes, reporte] = await Promise.all([
+      tutoriasModel.listarTemas(id),
+      tutoriasModel.listarMensajes(id),
+      tutoriasModel.buscarReporte(id),
+    ]);
+    return { ...tutoria, temas, mensajes, reporte };
+  },
+
+  async crearManual(datos, user) {
+    if (user.rol !== 'profesor' && user.rol !== 'admin') {
+      throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos para crear tutorías');
+    }
+
+    const inscripcion = await inscripcionesModel.buscarPorId(datos.inscripcion_id);
+    if (!inscripcion) {
+      throw new HttpError(404, 'INSCRIPCION_NO_ENCONTRADA', 'Inscripción no encontrada');
+    }
+
+    const materia = await materiasModel.buscarPorId(inscripcion.materia_id);
+    if (!materia) {
+      throw new HttpError(404, 'MATERIA_NO_ENCONTRADA', 'Materia no encontrada');
+    }
+    if (!esAdmin(user) && Number(materia.profesor_id) !== Number(user.id)) {
+      throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos sobre esta materia');
+    }
+
+    if (datos.corte_id !== undefined && datos.corte_id !== null) {
+      const cortes = await programacionModel.buscarCortesPorMateria(materia.id);
+      if (!cortes.some((corte) => Number(corte.id) === Number(datos.corte_id))) {
+        throw new HttpError(400, 'VALIDACION', 'El corte no pertenece a la materia', [
+          { path: 'corte_id', message: 'El corte no pertenece a la materia' },
+        ]);
+      }
+    }
+
+    const temaIds = datos.tema_ids ?? [];
+    const temasValidados =
+      temaIds.length > 0 ? await validarTemasDeMateria(materia.id, temaIds) : [];
+
+    const fechas = calcularFechasTutoria();
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      const creada = await tutoriasModel.crearTutoria(
+        {
+          inscripcion_id: Number(datos.inscripcion_id),
+          corte_id: datos.corte_id ?? null,
+          evaluacion_id: null,
+          origen: 'manual_docente',
+          estado: 'asignada',
+          motivo: datos.motivo?.trim() || 'Tutoría manual del docente',
+          fecha_asignacion: fechas.fecha_asignacion,
+          fecha_limite: fechas.fecha_limite,
+        },
+        client,
+      );
+      if (temasValidados.length > 0) {
+        await tutoriasModel.agregarTemas(creada.id, temasValidados, client);
+      }
+      await client.query('COMMIT');
+      return creada;
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // No ocultar el error original.
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  async aprobar(id, datos, user) {
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    exigirProfesorDueno(tutoria, user);
+    if (tutoria.estado !== 'sugerida') {
+      throw new HttpError(
+        409,
+        'TRANSICION_INVALIDA',
+        `No se puede aprobar una tutoría en estado "${tutoria.estado}"`,
+      );
+    }
+
+    let temasValidados = null;
+    if (datos.tema_ids !== undefined) {
+      temasValidados = await validarTemasDeMateria(tutoria.materia_id, datos.tema_ids);
+    }
+
+    const fechas = calcularFechasTutoria();
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      const actualizada = await tutoriasModel.aprobarTutoria(
+        id,
+        {
+          fecha_asignacion: fechas.fecha_asignacion,
+          fecha_limite: fechas.fecha_limite,
+          material_url: datos.material_url ?? null,
+        },
+        client,
+      );
+      if (temasValidados !== null) {
+        await tutoriasModel.reemplazarTemas(id, temasValidados, client);
+      }
+      await client.query('COMMIT');
+      return actualizada;
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // No ocultar el error original.
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  async rechazar(id, user) {
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    exigirProfesorDueno(tutoria, user);
+    if (tutoria.estado !== 'sugerida') {
+      throw new HttpError(
+        409,
+        'TRANSICION_INVALIDA',
+        `No se puede rechazar una tutoría en estado "${tutoria.estado}"`,
+      );
+    }
+    return tutoriasModel.rechazarTutoria(id);
+  },
+};
+
+export default tutoriaService;

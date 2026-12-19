@@ -12,6 +12,7 @@ import notasRoutes from './routes/notas.routes.js';
 import asistenciasRoutes from './routes/asistencias.routes.js';
 import riesgoRoutes from './routes/riesgo.routes.js';
 import alertasRoutes from './routes/alertas.routes.js';
+import tutoriasRoutes from './routes/tutorias.routes.js';
 import estudianteRoutes from './routes/estudiante.routes.js';
 import { errorHandler, notFound } from './middlewares/error.js';
 
@@ -45,6 +46,7 @@ app.use('/api/materias', riesgoRoutes);
 app.use('/api/materias', materiasRoutes);
 app.use('/api/estudiante', estudianteRoutes);
 app.use('/api/alertas', alertasRoutes);
+app.use('/api/tutorias', tutoriasRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

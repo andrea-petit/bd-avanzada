@@ -583,7 +583,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 **Commit:** `docs(ia): documentar modelo openrouter y prueba manual`
 
 ### DoD Fase 5
-- [ ] 5.1 Gestión y estados
+- [x] 5.1 Gestión y estados
 - [ ] 5.2 Material + extracción
 - [ ] 5.3 Servicio IA + prompts (mock)
 - [ ] 5.4 Chat
