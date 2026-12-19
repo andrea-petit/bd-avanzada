@@ -10,7 +10,7 @@ const { default: tutoriasModel } = await import('../models/tutorias.model.js');
 const { default: inscripcionesModel } = await import('../models/inscripciones.model.js');
 const { default: materiasModel } = await import('../models/materias.model.js');
 const { default: programacionModel } = await import('../models/programacion.model.js');
-const { calcularFechasTutoria, DURACION_TUTORIA_MS } = await import(
+const { default: tutoriaService, calcularFechasTutoria, DURACION_TUTORIA_MS } = await import(
   '../services/tutoria.service.js'
 );
 
@@ -73,6 +73,11 @@ describe('Tutorías: listado, detalle y estados', () => {
   });
 
   it('lista tutorías según el rol del usuario', async () => {
+    const marcarVencidasMock = mock.method(tutoriaService, 'marcarVencidas', async () => ({
+      vencidas: 0,
+      alertasCreadas: 0,
+      alertasActualizadas: 0,
+    }));
     const listarMock = mock.method(tutoriasModel, 'listar', async () => [tutoriaBase]);
 
     const resProfesor = await request(app)
@@ -103,6 +108,7 @@ describe('Tutorías: listado, detalle y estados', () => {
       estado: null,
       materia_id: null,
     });
+    assert.equal(marcarVencidasMock.mock.callCount(), 3);
   });
 
   it('rechaza filtros inválidos con 400', async () => {

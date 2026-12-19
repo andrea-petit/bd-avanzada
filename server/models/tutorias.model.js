@@ -126,6 +126,55 @@ const tutoriasModel = {
     return rows[0] ?? null;
   },
 
+  async listarVencibles(ahora, client = db) {
+    const { rows } = await client.query(
+      `SELECT t.id,
+              t.inscripcion_id,
+              t.corte_id,
+              t.fecha_limite,
+              t.estado,
+              i.estudiante_id,
+              i.materia_id,
+              m.profesor_id,
+              m.codigo AS materia_codigo,
+              m.nombre AS materia_nombre
+       FROM tutorias t
+       JOIN inscripciones i ON i.id = t.inscripcion_id
+       JOIN materias m ON m.id = i.materia_id
+       WHERE t.estado IN ('asignada', 'en_progreso')
+         AND t.fecha_limite IS NOT NULL
+         AND t.fecha_limite < $1
+       ORDER BY t.id ASC`,
+      [ahora],
+    );
+    return rows;
+  },
+
+  async marcarVencida(id, client = db) {
+    const { rows } = await client.query(
+      `UPDATE tutorias
+       SET estado = 'vencida', updated_at = now()
+       WHERE id = $1
+         AND estado IN ('asignada', 'en_progreso')
+       RETURNING ${COLUMNAS_TUTORIA}`,
+      [id],
+    );
+    return rows[0] ?? null;
+  },
+
+  async contarVencidasEstudianteMateria(estudianteId, materiaId, client = db) {
+    const { rows } = await client.query(
+      `SELECT COUNT(*)::int AS total
+       FROM tutorias t
+       JOIN inscripciones i ON i.id = t.inscripcion_id
+       WHERE i.estudiante_id = $1
+         AND i.materia_id = $2
+         AND t.estado = 'vencida'`,
+      [estudianteId, materiaId],
+    );
+    return rows[0]?.total ?? 0;
+  },
+
   async buscarSolicitudActiva(inscripcionId, client = db) {
     const { rows } = await client.query(
       `SELECT ${COLUMNAS_TUTORIA}

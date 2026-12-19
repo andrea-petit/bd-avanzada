@@ -589,7 +589,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 - [x] 5.4 Chat
 - [x] 5.5 Cierre + reporte
 - [x] 5.6 Solicitud estudiante
-- [ ] 5.7 Vencimiento + cron
+- [x] 5.7 Vencimiento + cron
 - [ ] 5.8 Prueba real OpenRouter
 - [ ] `npm test` verde
 - [ ] Merge a `main` + tag `v0.6.0`

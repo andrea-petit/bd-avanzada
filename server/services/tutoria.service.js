@@ -63,7 +63,75 @@ async function validarTemasDeMateria(materiaId, temaIds) {
 }
 
 const tutoriaService = {
+  async marcarVencidas(ahora = new Date()) {
+    const client = await db.connect();
+    let vencidas = 0;
+    let alertasCreadas = 0;
+    let alertasActualizadas = 0;
+    try {
+      await client.query('BEGIN');
+      const candidatas = await tutoriasModel.listarVencibles(ahora, client);
+      const referencia = new Date(ahora).getTime();
+      for (const tutoria of candidatas) {
+        if (tutoria.estado !== 'asignada' && tutoria.estado !== 'en_progreso') continue;
+        if (!tutoria.fecha_limite || new Date(tutoria.fecha_limite).getTime() >= referencia) {
+          continue;
+        }
+        const actualizada = await tutoriasModel.marcarVencida(tutoria.id, client);
+        if (!actualizada) continue;
+        vencidas += 1;
+
+        const totalVencidas = await tutoriasModel.contarVencidasEstudianteMateria(
+          tutoria.estudiante_id,
+          tutoria.materia_id,
+          client,
+        );
+        const severidad = totalVencidas >= 2 ? 'alta' : 'media';
+        const filtroAlerta = {
+          profesor_id: tutoria.profesor_id,
+          estudiante_id: tutoria.estudiante_id,
+          materia_id: tutoria.materia_id,
+          corte_id: tutoria.corte_id ?? null,
+          tipo: 'tutoria_vencida',
+        };
+        const mensaje = `Tutoría vencida en ${tutoria.materia_nombre ?? 'materia'} (${tutoria.materia_codigo ?? ''}): plazo ${tutoria.fecha_limite ? new Date(tutoria.fecha_limite).toISOString() : 'superado'}`;
+        const existente = await alertasModel.buscarNoLeidaSimilar(filtroAlerta, client);
+        if (!existente) {
+          await alertasModel.crearAlerta(
+            {
+              ...filtroAlerta,
+              tutoria_id: tutoria.id,
+              severidad,
+              mensaje,
+            },
+            client,
+          );
+          alertasCreadas += 1;
+        } else if (ORDEN_SEVERIDAD[severidad] > ORDEN_SEVERIDAD[existente.severidad]) {
+          await alertasModel.actualizarAlerta(
+            existente.id,
+            { severidad, mensaje, tutoria_id: tutoria.id },
+            client,
+          );
+          alertasActualizadas += 1;
+        }
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // No ocultar el error original.
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+    return { vencidas, alertasCreadas, alertasActualizadas };
+  },
+
   async listar(user, filtros = {}) {
+    await tutoriaService.marcarVencidas();
     const base = {
       estado: filtros.estado ?? null,
       materia_id: filtros.materia_id ?? null,
