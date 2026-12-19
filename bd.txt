@@ -1,0 +1,151 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.usuarios (
+  id integer NOT NULL DEFAULT nextval('usuarios_id_seq'::regclass),
+  cedula character varying NOT NULL UNIQUE,
+  nombre character varying NOT NULL,
+  correo character varying UNIQUE,
+  password_hash text,
+  rol character varying NOT NULL CHECK (rol::text = ANY (ARRAY['admin'::character varying, 'profesor'::character varying, 'estudiante'::character varying]::text[])),
+  estado character varying NOT NULL DEFAULT 'pendiente'::character varying CHECK (estado::text = ANY (ARRAY['pendiente'::character varying, 'activo'::character varying]::text[])),
+  created_at timestamp without time zone DEFAULT now(),
+  updated_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT usuarios_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.materias (
+  id integer NOT NULL DEFAULT nextval('materias_id_seq'::regclass),
+  codigo character varying NOT NULL,
+  nombre character varying NOT NULL,
+  periodo character varying NOT NULL,
+  profesor_id integer NOT NULL,
+  escala_maxima numeric NOT NULL DEFAULT 20.00,
+  nota_aprobatoria numeric NOT NULL DEFAULT 10.00,
+  porcentaje_min_asistencia numeric NOT NULL DEFAULT 75.00,
+  created_at timestamp without time zone DEFAULT now(),
+  updated_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT materias_pkey PRIMARY KEY (id),
+  CONSTRAINT materias_profesor_id_fkey FOREIGN KEY (profesor_id) REFERENCES public.usuarios(id)
+);
+CREATE TABLE public.inscripciones (
+  id integer NOT NULL DEFAULT nextval('inscripciones_id_seq'::regclass),
+  materia_id integer NOT NULL,
+  estudiante_id integer NOT NULL,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT inscripciones_pkey PRIMARY KEY (id),
+  CONSTRAINT inscripciones_materia_id_fkey FOREIGN KEY (materia_id) REFERENCES public.materias(id),
+  CONSTRAINT inscripciones_estudiante_id_fkey FOREIGN KEY (estudiante_id) REFERENCES public.usuarios(id)
+);
+CREATE TABLE public.cortes_programacion (
+  id integer NOT NULL DEFAULT nextval('cortes_programacion_id_seq'::regclass),
+  materia_id integer NOT NULL,
+  numero_corte integer NOT NULL CHECK (numero_corte >= 1 AND numero_corte <= 4),
+  nombre_corte character varying NOT NULL,
+  ponderacion_corte numeric NOT NULL DEFAULT 25.00,
+  CONSTRAINT cortes_programacion_pkey PRIMARY KEY (id),
+  CONSTRAINT cortes_programacion_materia_id_fkey FOREIGN KEY (materia_id) REFERENCES public.materias(id)
+);
+CREATE TABLE public.temas_corte (
+  id integer NOT NULL DEFAULT nextval('temas_corte_id_seq'::regclass),
+  corte_id integer NOT NULL,
+  titulo character varying NOT NULL,
+  descripcion text,
+  orden integer NOT NULL DEFAULT 1,
+  CONSTRAINT temas_corte_pkey PRIMARY KEY (id),
+  CONSTRAINT temas_corte_corte_id_fkey FOREIGN KEY (corte_id) REFERENCES public.cortes_programacion(id)
+);
+CREATE TABLE public.evaluaciones_corte (
+  id integer NOT NULL DEFAULT nextval('evaluaciones_corte_id_seq'::regclass),
+  corte_id integer NOT NULL,
+  titulo character varying NOT NULL,
+  ponderacion numeric NOT NULL,
+  nota_maxima numeric NOT NULL DEFAULT 20.00,
+  CONSTRAINT evaluaciones_corte_pkey PRIMARY KEY (id),
+  CONSTRAINT evaluaciones_corte_corte_id_fkey FOREIGN KEY (corte_id) REFERENCES public.cortes_programacion(id)
+);
+CREATE TABLE public.evaluacion_temas (
+  evaluacion_id integer NOT NULL,
+  tema_id integer NOT NULL,
+  CONSTRAINT evaluacion_temas_pkey PRIMARY KEY (evaluacion_id, tema_id),
+  CONSTRAINT evaluacion_temas_evaluacion_id_fkey FOREIGN KEY (evaluacion_id) REFERENCES public.evaluaciones_corte(id),
+  CONSTRAINT evaluacion_temas_tema_id_fkey FOREIGN KEY (tema_id) REFERENCES public.temas_corte(id)
+);
+CREATE TABLE public.calificaciones_evaluacion (
+  id integer NOT NULL DEFAULT nextval('calificaciones_evaluacion_id_seq'::regclass),
+  inscripcion_id integer NOT NULL,
+  evaluacion_id integer NOT NULL,
+  calificacion_obtenida numeric NOT NULL,
+  updated_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT calificaciones_evaluacion_pkey PRIMARY KEY (id),
+  CONSTRAINT calificaciones_evaluacion_inscripcion_id_fkey FOREIGN KEY (inscripcion_id) REFERENCES public.inscripciones(id),
+  CONSTRAINT calificaciones_evaluacion_evaluacion_id_fkey FOREIGN KEY (evaluacion_id) REFERENCES public.evaluaciones_corte(id)
+);
+CREATE TABLE public.asistencias (
+  id integer NOT NULL DEFAULT nextval('asistencias_id_seq'::regclass),
+  inscripcion_id integer NOT NULL,
+  corte_id integer,
+  fecha date NOT NULL,
+  estado character varying NOT NULL CHECK (estado::text = ANY (ARRAY['presente'::character varying, 'ausente'::character varying, 'justificado'::character varying]::text[])),
+  alerta_manual_asistencia boolean NOT NULL DEFAULT false,
+  CONSTRAINT asistencias_pkey PRIMARY KEY (id),
+  CONSTRAINT asistencias_inscripcion_id_fkey FOREIGN KEY (inscripcion_id) REFERENCES public.inscripciones(id),
+  CONSTRAINT asistencias_corte_id_fkey FOREIGN KEY (corte_id) REFERENCES public.cortes_programacion(id)
+);
+CREATE TABLE public.tutorias (
+  id integer NOT NULL DEFAULT nextval('tutorias_id_seq'::regclass),
+  inscripcion_id integer NOT NULL,
+  corte_id integer,
+  evaluacion_id integer,
+  origen character varying NOT NULL CHECK (origen::text = ANY (ARRAY['automatica_sugerida'::character varying, 'manual_docente'::character varying, 'solicitud_estudiante'::character varying]::text[])),
+  estado character varying NOT NULL DEFAULT 'sugerida'::character varying CHECK (estado::text = ANY (ARRAY['sugerida'::character varying, 'asignada'::character varying, 'en_progreso'::character varying, 'completada'::character varying, 'vencida'::character varying]::text[])),
+  material_url text,
+  material_texto_extraido text,
+  created_at timestamp without time zone DEFAULT now(),
+  updated_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT tutorias_pkey PRIMARY KEY (id),
+  CONSTRAINT tutorias_inscripcion_id_fkey FOREIGN KEY (inscripcion_id) REFERENCES public.inscripciones(id),
+  CONSTRAINT tutorias_corte_id_fkey FOREIGN KEY (corte_id) REFERENCES public.cortes_programacion(id),
+  CONSTRAINT tutorias_evaluacion_id_fkey FOREIGN KEY (evaluacion_id) REFERENCES public.evaluaciones_corte(id)
+);
+CREATE TABLE public.tutoria_temas (
+  tutoria_id integer NOT NULL,
+  tema_id integer NOT NULL,
+  CONSTRAINT tutoria_temas_pkey PRIMARY KEY (tutoria_id, tema_id),
+  CONSTRAINT tutoria_temas_tutoria_id_fkey FOREIGN KEY (tutoria_id) REFERENCES public.tutorias(id),
+  CONSTRAINT tutoria_temas_tema_id_fkey FOREIGN KEY (tema_id) REFERENCES public.temas_corte(id)
+);
+CREATE TABLE public.mensajes_tutoria (
+  id integer NOT NULL DEFAULT nextval('mensajes_tutoria_id_seq'::regclass),
+  tutoria_id integer NOT NULL,
+  emisor character varying NOT NULL CHECK (emisor::text = ANY (ARRAY['estudiante'::character varying, 'ia'::character varying, 'sistema'::character varying]::text[])),
+  contenido text NOT NULL,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT mensajes_tutoria_pkey PRIMARY KEY (id),
+  CONSTRAINT mensajes_tutoria_tutoria_id_fkey FOREIGN KEY (tutoria_id) REFERENCES public.tutorias(id)
+);
+CREATE TABLE public.reportes_tutoria (
+  id integer NOT NULL DEFAULT nextval('reportes_tutoria_id_seq'::regclass),
+  tutoria_id integer NOT NULL UNIQUE,
+  resumen_ejecutivo text NOT NULL,
+  puntos_debiles text,
+  nivel_comprension character varying,
+  requiere_alerta boolean NOT NULL DEFAULT false,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT reportes_tutoria_pkey PRIMARY KEY (id),
+  CONSTRAINT reportes_tutoria_tutoria_id_fkey FOREIGN KEY (tutoria_id) REFERENCES public.tutorias(id)
+);
+CREATE TABLE public.alertas_docente (
+  id integer NOT NULL DEFAULT nextval('alertas_docente_id_seq'::regclass),
+  profesor_id integer NOT NULL,
+  estudiante_id integer NOT NULL,
+  tutoria_id integer,
+  tipo character varying NOT NULL,
+  severidad character varying NOT NULL DEFAULT 'media'::character varying CHECK (severidad::text = ANY (ARRAY['baja'::character varying, 'media'::character varying, 'alta'::character varying]::text[])),
+  mensaje text NOT NULL,
+  leida boolean NOT NULL DEFAULT false,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT alertas_docente_pkey PRIMARY KEY (id),
+  CONSTRAINT alertas_docente_tutoria_id_fkey FOREIGN KEY (tutoria_id) REFERENCES public.tutorias(id),
+  CONSTRAINT alertas_docente_profesor_id_fkey FOREIGN KEY (profesor_id) REFERENCES public.usuarios(id),
+  CONSTRAINT alertas_docente_estudiante_id_fkey FOREIGN KEY (estudiante_id) REFERENCES public.usuarios(id)
+);
