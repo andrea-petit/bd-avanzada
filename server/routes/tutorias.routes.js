@@ -3,6 +3,7 @@ import * as ctrl from '../controllers/tutorias.controller.js';
 import { auth } from '../middlewares/auth.js';
 import { requireRol } from '../middlewares/roles.js';
 import { validate } from '../middlewares/validate.js';
+import { crearUpload } from '../middlewares/upload.js';
 import { idParamSchema } from '../validators/common.validator.js';
 import {
   aprobarTutoriaSchema,
@@ -11,6 +12,11 @@ import {
 } from '../validators/tutorias.validator.js';
 
 const router = Router();
+const uploadMaterial = crearUpload({
+  extensiones: ['.pdf', '.txt', '.docx'],
+  maxSizeMB: 5,
+  campo: 'archivo',
+});
 
 router.get(
   '/',
@@ -35,6 +41,15 @@ router.patch(
   requireRol('profesor', 'admin'),
   validate({ params: idParamSchema, body: aprobarTutoriaSchema }),
   ctrl.aprobar,
+);
+
+router.post(
+  '/:id/material',
+  auth,
+  requireRol('profesor', 'admin'),
+  validate({ params: idParamSchema }),
+  uploadMaterial,
+  ctrl.subirMaterial,
 );
 
 router.patch(

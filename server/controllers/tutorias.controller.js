@@ -36,6 +36,15 @@ export async function aprobar(req, res, next) {
   }
 }
 
+export async function subirMaterial(req, res, next) {
+  try {
+    const data = await tutoriaService.subirMaterial(Number(req.params.id), req.file, req.user);
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function rechazar(req, res, next) {
   try {
     const data = await tutoriaService.rechazar(Number(req.params.id), req.user);

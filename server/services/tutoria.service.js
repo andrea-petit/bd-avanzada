@@ -3,6 +3,7 @@ import tutoriasModel from '../models/tutorias.model.js';
 import inscripcionesModel from '../models/inscripciones.model.js';
 import materiasModel from '../models/materias.model.js';
 import programacionModel from '../models/programacion.model.js';
+import storageService from './storage.service.js';
 import { HttpError } from '../utils/httpError.js';
 
 export const DURACION_TUTORIA_MS = 7 * 24 * 60 * 60 * 1000;
@@ -200,6 +201,45 @@ const tutoriaService = {
     } finally {
       client.release();
     }
+  },
+
+  async subirMaterial(id, archivo, user) {
+    if (!archivo) {
+      throw new HttpError(400, 'ARCHIVO_REQUERIDO', 'Debes adjuntar un archivo de material');
+    }
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    exigirProfesorDueno(tutoria, user);
+
+    const ruta = storageService.construirRutaMaterial(
+      tutoria.materia_id,
+      tutoria.id,
+      archivo.originalname,
+    );
+    const subida = await storageService.subirArchivo({
+      ruta,
+      buffer: archivo.buffer,
+      contentType: archivo.mimetype || 'application/octet-stream',
+    });
+
+    let textoExtraido = null;
+    try {
+      textoExtraido = await storageService.extraerTextoArchivo({
+        buffer: archivo.buffer,
+        nombre: archivo.originalname,
+        mimetype: archivo.mimetype,
+      });
+    } catch {
+      textoExtraido = null;
+    }
+
+    const actualizada = await tutoriasModel.actualizarMaterial(id, {
+      material_url: subida.url,
+      material_texto_extraido: textoExtraido,
+    });
+    return actualizada ?? { ...tutoria, material_url: subida.url, material_texto_extraido: textoExtraido };
   },
 
   async rechazar(id, user) {

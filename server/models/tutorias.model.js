@@ -197,6 +197,19 @@ const tutoriasModel = {
     return rows[0] ?? null;
   },
 
+  async actualizarMaterial(id, { material_url, material_texto_extraido = null }, client = db) {
+    const { rows } = await client.query(
+      `UPDATE tutorias
+       SET material_url = $2,
+           material_texto_extraido = $3,
+           updated_at = now()
+       WHERE id = $1
+       RETURNING ${COLUMNAS_TUTORIA}`,
+      [id, material_url, material_texto_extraido],
+    );
+    return rows[0] ?? null;
+  },
+
   async agregarTemas(tutoriaId, temaIds, client = db) {
     for (const temaId of temaIds) {
       await client.query(
