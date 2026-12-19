@@ -663,6 +663,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 10. Forzar `fecha_limite` pasada → cron → `vencida` + alerta.
 
 **Aceptación:** los 10 puntos pasan en producción (Vercel) y local.
+**Estado:** escenario documentado en `docs/E2E_ESCENARIO.md`, suite automatizada en verde (181 tests). La ejecución manual local/producción queda pendiente de credenciales reales.
 **Commit:** `test(e2e): documentar y validar escenario completo`
 
 ### Paso 7.2 — Checklist de seguridad
