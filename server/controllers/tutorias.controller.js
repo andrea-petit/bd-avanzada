@@ -49,6 +49,33 @@ export async function enviarMensaje(req, res, next) {
   }
 }
 
+export async function cerrar(req, res, next) {
+  try {
+    const data = await tutoriaService.cerrar(Number(req.params.id), req.user);
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function obtenerReporte(req, res, next) {
+  try {
+    const data = await tutoriaService.obtenerReporte(Number(req.params.id), req.user);
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function marcarReporteLeido(req, res, next) {
+  try {
+    const data = await tutoriaService.marcarReporteLeido(Number(req.params.id), req.user);
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function subirMaterial(req, res, next) {
   try {
     const data = await tutoriaService.subirMaterial(Number(req.params.id), req.file, req.user);

@@ -74,6 +74,28 @@ router.post(
 );
 
 router.post(
+  '/:id/cerrar',
+  auth,
+  validate({ params: idParamSchema }),
+  ctrl.cerrar,
+);
+
+router.get(
+  '/:id/reporte',
+  auth,
+  validate({ params: idParamSchema }),
+  ctrl.obtenerReporte,
+);
+
+router.patch(
+  '/:id/reporte/leido',
+  auth,
+  requireRol('profesor', 'admin'),
+  validate({ params: idParamSchema }),
+  ctrl.marcarReporteLeido,
+);
+
+router.post(
   '/:id/material',
   auth,
   requireRol('profesor', 'admin'),

@@ -5,9 +5,12 @@ import materiasModel from '../models/materias.model.js';
 import programacionModel from '../models/programacion.model.js';
 import storageService from './storage.service.js';
 import aiService from './ai.service.js';
+import alertasModel from '../models/alertas.model.js';
 import { HttpError } from '../utils/httpError.js';
 
 export const LIMITE_MENSAJES_TUTORIA = 40;
+
+const ORDEN_SEVERIDAD = { baja: 1, media: 2, alta: 3 };
 
 export const DURACION_TUTORIA_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -333,6 +336,135 @@ const tutoriaService = {
     });
 
     return { mensaje_estudiante: mensajeEstudiante, mensaje_ia: mensajeIa, estado };
+  },
+
+  async cerrar(id, user) {
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    if (!(esEstudianteDueno(tutoria, user) || esProfesorDueno(tutoria, user))) {
+      throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos para cerrar esta tutoría');
+    }
+    if (tutoria.estado === 'asignada') {
+      throw new HttpError(
+        422,
+        'MENSAJES_INSUFICIENTES',
+        'Se requiere al menos un mensaje del estudiante antes de cerrar la tutoría',
+      );
+    }
+    if (tutoria.estado !== 'en_progreso') {
+      throw new HttpError(
+        409,
+        'TRANSICION_INVALIDA',
+        `No se puede cerrar una tutoría en estado "${tutoria.estado}"`,
+      );
+    }
+
+    const mensajes = await tutoriasModel.listarMensajes(id);
+    const mensajesEstudiante = mensajes.filter((mensaje) => mensaje.emisor === 'estudiante');
+    if (mensajesEstudiante.length === 0) {
+      throw new HttpError(
+        422,
+        'MENSAJES_INSUFICIENTES',
+        'Se requiere al menos un mensaje del estudiante antes de cerrar la tutoría',
+      );
+    }
+
+    const reporteIA = await aiService.generarReporteTutoria({
+      tutoria,
+      materia: { nombre: tutoria.materia_nombre, codigo: tutoria.materia_codigo },
+      mensajes,
+    });
+
+    const client = await db.connect();
+    let tutoriaActualizada;
+    let reporteGuardado;
+    try {
+      await client.query('BEGIN');
+      reporteGuardado = await tutoriasModel.crearReporte(
+        {
+          tutoria_id: id,
+          resumen_ejecutivo: reporteIA.resumen_ejecutivo,
+          puntos_debiles: reporteIA.puntos_debiles,
+          nivel_comprension: reporteIA.nivel_comprension,
+          requiere_alerta: reporteIA.requiere_alerta,
+          recomendaciones: reporteIA.recomendaciones,
+        },
+        client,
+      );
+      tutoriaActualizada = await tutoriasModel.marcarCompletada(id, new Date(), client);
+
+      if (reporteIA.requiere_alerta) {
+        const filtroAlerta = {
+          profesor_id: tutoria.profesor_id,
+          estudiante_id: tutoria.estudiante_id,
+          materia_id: tutoria.materia_id,
+          corte_id: tutoria.corte_id ?? null,
+          tipo: 'bloqueo_critico',
+        };
+        const existente = await alertasModel.buscarNoLeidaSimilar(filtroAlerta, client);
+        const mensajeAlerta = `Bloqueo crítico en tutoría: ${reporteIA.resumen_ejecutivo}`;
+        if (!existente) {
+          await alertasModel.crearAlerta(
+            {
+              ...filtroAlerta,
+              tutoria_id: id,
+              severidad: 'alta',
+              mensaje: mensajeAlerta,
+            },
+            client,
+          );
+        } else if (ORDEN_SEVERIDAD.alta > ORDEN_SEVERIDAD[existente.severidad]) {
+          await alertasModel.actualizarAlerta(
+            existente.id,
+            { severidad: 'alta', mensaje: mensajeAlerta, tutoria_id: id },
+            client,
+          );
+        }
+      }
+      await client.query('COMMIT');
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // No ocultar el error original.
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+
+    return { tutoria: tutoriaActualizada, reporte: reporteGuardado };
+  },
+
+  async obtenerReporte(id, user) {
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    if (!puedeVerTutoria(tutoria, user)) {
+      throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos sobre esta tutoría');
+    }
+    const reporte = await tutoriasModel.buscarReporte(id);
+    if (!reporte) {
+      throw new HttpError(404, 'REPORTE_NO_ENCONTRADO', 'La tutoría aún no tiene reporte');
+    }
+    return reporte;
+  },
+
+  async marcarReporteLeido(id, user) {
+    const tutoria = await tutoriasModel.buscarDetallePorId(id);
+    if (!tutoria) {
+      throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
+    }
+    exigirProfesorDueno(tutoria, user);
+    const reporte = await tutoriasModel.buscarReporte(id);
+    if (!reporte) {
+      throw new HttpError(404, 'REPORTE_NO_ENCONTRADO', 'La tutoría aún no tiene reporte');
+    }
+    if (reporte.leido_por_profesor) return reporte;
+    return (await tutoriasModel.marcarReporteLeido(id)) ?? reporte;
   },
 
   async rechazar(id, user) {

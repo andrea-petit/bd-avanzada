@@ -290,6 +290,60 @@ const tutoriasModel = {
     );
     return rows[0] ?? null;
   },
+
+  async crearReporte(
+    {
+      tutoria_id,
+      resumen_ejecutivo,
+      puntos_debiles = [],
+      nivel_comprension,
+      requiere_alerta = false,
+      recomendaciones = null,
+    },
+    client = db,
+  ) {
+    const { rows } = await client.query(
+      `INSERT INTO reportes_tutoria (
+         tutoria_id, resumen_ejecutivo, puntos_debiles,
+         nivel_comprension, requiere_alerta, recomendaciones
+       )
+       VALUES ($1, $2, $3::jsonb, $4, $5, $6)
+       RETURNING ${COLUMNAS_REPORTE}`,
+      [
+        tutoria_id,
+        resumen_ejecutivo,
+        JSON.stringify(puntos_debiles ?? []),
+        nivel_comprension,
+        requiere_alerta,
+        recomendaciones,
+      ],
+    );
+    return rows[0];
+  },
+
+  async marcarReporteLeido(tutoriaId, client = db) {
+    const { rows } = await client.query(
+      `UPDATE reportes_tutoria
+       SET leido_por_profesor = true
+       WHERE tutoria_id = $1
+       RETURNING ${COLUMNAS_REPORTE}`,
+      [tutoriaId],
+    );
+    return rows[0] ?? null;
+  },
+
+  async marcarCompletada(id, fecha_completada = new Date(), client = db) {
+    const { rows } = await client.query(
+      `UPDATE tutorias
+       SET estado = 'completada',
+           fecha_completada = $2,
+           updated_at = now()
+       WHERE id = $1
+       RETURNING ${COLUMNAS_TUTORIA}`,
+      [id, fecha_completada],
+    );
+    return rows[0] ?? null;
+  },
 };
 
 export default tutoriasModel;
