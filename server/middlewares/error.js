@@ -31,6 +31,13 @@ export function errorHandler(err, req, res, next) {
     status = 400;
     code = 'JSON_INVALIDO';
     message = 'El cuerpo de la petición no es un JSON válido';
+  } else if (err?.name === 'MulterError') {
+    status = 400;
+    code = 'ARCHIVO_INVALIDO';
+    message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'El archivo supera el tamaño máximo permitido'
+        : `Error al recibir el archivo: ${err.message}`;
   } else if (err?.code === '23505') {
     status = 409;
     code = 'CONFLICTO';
