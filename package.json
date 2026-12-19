@@ -1,0 +1,15 @@
+{
+  "name": "bd-avanzada",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "dev:server": "npm run dev -w server",
+    "test": "node --test",
+    "db:migrate": "node server/scripts/migrate.js",
+    "db:seed": "node server/scripts/seed-admin.js"
+  }
+}
