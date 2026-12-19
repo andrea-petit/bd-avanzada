@@ -27,6 +27,15 @@ export async function crear(req, res, next) {
   }
 }
 
+export async function solicitar(req, res, next) {
+  try {
+    const data = await tutoriaService.solicitar(req.body, req.user);
+    res.status(201).json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function aprobar(req, res, next) {
   try {
     const data = await tutoriaService.aprobar(Number(req.params.id), req.body, req.user);

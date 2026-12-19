@@ -30,6 +30,15 @@ export const aprobarTutoriaSchema = z.object({
   material_url: z.string().trim().max(2048, 'material_url demasiado largo').optional(),
 });
 
+export const solicitudTutoriaSchema = z.object({
+  materia_id: z.coerce.number().int().positive('materia_id inválido'),
+  tema_ids: z
+    .array(z.coerce.number().int().positive('tema_id inválido'))
+    .min(1, 'Debes seleccionar al menos un tema')
+    .max(50, 'Demasiados temas'),
+  motivo: z.string().trim().max(1000, 'El motivo es demasiado largo').optional(),
+});
+
 export const enviarMensajeSchema = z.object({
   contenido: z
     .string({ message: 'El contenido es obligatorio' })

@@ -12,6 +12,7 @@ import {
   crearTutoriaSchema,
   enviarMensajeSchema,
   listarTutoriasQuerySchema,
+  solicitudTutoriaSchema,
 } from '../validators/tutorias.validator.js';
 
 const router = Router();
@@ -52,6 +53,14 @@ router.post(
   requireRol('profesor', 'admin'),
   validate({ body: crearTutoriaSchema }),
   ctrl.crear,
+);
+
+router.post(
+  '/solicitud',
+  auth,
+  requireRol('estudiante'),
+  validate({ body: solicitudTutoriaSchema }),
+  ctrl.solicitar,
 );
 
 router.get('/:id', auth, validate({ params: idParamSchema }), ctrl.obtenerDetalle);

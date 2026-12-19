@@ -2,6 +2,7 @@ import db from '../config/db.js';
 import tutoriasModel from '../models/tutorias.model.js';
 import inscripcionesModel from '../models/inscripciones.model.js';
 import materiasModel from '../models/materias.model.js';
+import usuariosModel from '../models/usuarios.model.js';
 import programacionModel from '../models/programacion.model.js';
 import storageService from './storage.service.js';
 import aiService from './ai.service.js';
@@ -146,6 +147,118 @@ const tutoriaService = {
       if (temasValidados.length > 0) {
         await tutoriasModel.agregarTemas(creada.id, temasValidados, client);
       }
+      await client.query('COMMIT');
+      return creada;
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // No ocultar el error original.
+      }
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  async solicitar(datos, user) {
+    if (user.rol !== 'estudiante') {
+      throw new HttpError(403, 'SIN_PERMISO', 'Solo los estudiantes pueden solicitar tutorías');
+    }
+
+    const inscripcion = await inscripcionesModel.buscarPorMateriaYEstudiante(
+      datos.materia_id,
+      user.id,
+    );
+    if (!inscripcion) {
+      throw new HttpError(
+        403,
+        'NO_INSCRITO',
+        'Debes estar inscrito en la materia para solicitar una tutoría',
+      );
+    }
+
+    const estudiante = await usuariosModel.buscarPorId(user.id);
+    if (!estudiante || estudiante.estado !== 'activo') {
+      throw new HttpError(403, 'CUENTA_INACTIVA', 'Tu cuenta debe estar activa para solicitar tutorías');
+    }
+
+    const materia = await materiasModel.buscarPorId(datos.materia_id);
+    if (!materia) {
+      throw new HttpError(404, 'MATERIA_NO_ENCONTRADA', 'Materia no encontrada');
+    }
+
+    const temasMateria = await programacionModel.buscarTemasPorMateria(materia.id);
+    const temasPorId = new Map(temasMateria.map((tema) => [Number(tema.id), tema]));
+    const temaIdsSolicitados = [...new Set((datos.tema_ids ?? []).map(Number))];
+    if (temaIdsSolicitados.length === 0) {
+      throw new HttpError(400, 'VALIDACION', 'Debes seleccionar al menos un tema', [
+        { path: 'tema_ids', message: 'Debes seleccionar al menos un tema' },
+      ]);
+    }
+    const invalidos = temaIdsSolicitados.filter((id) => !temasPorId.has(id));
+    if (invalidos.length > 0) {
+      throw new HttpError(
+        400,
+        'VALIDACION',
+        'Los temas no pertenecen a la materia',
+        invalidos.map((id) => ({
+          path: 'tema_ids',
+          message: `El tema ${id} no pertenece a la materia`,
+        })),
+      );
+    }
+
+    const temasSeleccionados = temaIdsSolicitados.map((id) => temasPorId.get(id));
+    const cortesUnicos = new Set(
+      temasSeleccionados
+        .map((tema) => tema.corte_id)
+        .filter((id) => id !== null && id !== undefined)
+        .map(Number),
+    );
+    const corteId = cortesUnicos.size === 1 ? [...cortesUnicos][0] : null;
+
+    const solicitudActiva = await tutoriasModel.buscarSolicitudActiva(inscripcion.id);
+    if (solicitudActiva) {
+      throw new HttpError(
+        409,
+        'SOLICITUD_ACTIVA',
+        'Ya tienes una solicitud de tutoría activa para esta materia',
+      );
+    }
+
+    const motivo = datos.motivo?.trim() || 'Solicitud de tutoría del estudiante';
+    const fechas = calcularFechasTutoria();
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+      const creada = await tutoriasModel.crearTutoria(
+        {
+          inscripcion_id: Number(inscripcion.id),
+          corte_id: corteId,
+          evaluacion_id: null,
+          origen: 'solicitud_estudiante',
+          estado: 'asignada',
+          motivo,
+          fecha_asignacion: fechas.fecha_asignacion,
+          fecha_limite: fechas.fecha_limite,
+        },
+        client,
+      );
+      await tutoriasModel.agregarTemas(creada.id, temaIdsSolicitados, client);
+      await alertasModel.crearAlerta(
+        {
+          profesor_id: materia.profesor_id,
+          estudiante_id: user.id,
+          materia_id: materia.id,
+          corte_id: corteId,
+          tutoria_id: creada.id,
+          tipo: 'solicitud_tutoria',
+          severidad: 'baja',
+          mensaje: `Solicitud de tutoría de ${estudiante.nombre}: ${motivo}`,
+        },
+        client,
+      );
       await client.query('COMMIT');
       return creada;
     } catch (err) {

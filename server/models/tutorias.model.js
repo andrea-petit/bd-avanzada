@@ -126,6 +126,20 @@ const tutoriasModel = {
     return rows[0] ?? null;
   },
 
+  async buscarSolicitudActiva(inscripcionId, client = db) {
+    const { rows } = await client.query(
+      `SELECT ${COLUMNAS_TUTORIA}
+       FROM tutorias
+       WHERE inscripcion_id = $1
+         AND origen = 'solicitud_estudiante'
+         AND estado IN ('asignada', 'en_progreso')
+       ORDER BY id ASC
+       LIMIT 1`,
+      [inscripcionId],
+    );
+    return rows[0] ?? null;
+  },
+
   async crearTutoria(
     {
       inscripcion_id,
