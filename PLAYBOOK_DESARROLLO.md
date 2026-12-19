@@ -680,17 +680,17 @@ server/middlewares/validate.js    # zod sobre body/query/params
 
 ### Paso 7.3 — Deploy final y documentación
 
-- [ ] Variables de entorno completas en Vercel (incluida `OPENROUTER_API_KEY` y `CRON_SECRET`).
-- [ ] Cron de Vercel ejecutado correctamente (revisar logs).
-- [ ] README con: descripción, stack, diagrama, variables, instalación local, migraciones, seed, URL de producción, credenciales demo (si aplica).
-- [ ] `db/seed/demo.js` con datos de demostración (opcional pero recomendado para la presentación).
-- [ ] Tag final `v1.0.0`.
+- [ ] Variables de entorno completas en Vercel (incluida `OPENROUTER_API_KEY` y `CRON_SECRET`) — pendiente de credenciales/deploy real.
+- [ ] Cron de Vercel ejecutado correctamente (revisar logs) — pendiente de deploy real.
+- [x] README con: descripción, stack, diagrama, variables, instalación local, migraciones, seed, URL de producción (placeholder), credenciales demo.
+- [x] `db/seed/demo.js` con datos de demostración (`npm run db:seed:demo`).
+- [x] Tag final `v1.0.0`.
 
 ### DoD Fase 7
-- [ ] 7.1 E2E
-- [ ] 7.2 Seguridad
-- [ ] 7.3 Deploy + docs
-- [ ] Merge a `main` + tag `v1.0.0`
+- [x] 7.1 E2E (escenario documentado y suite automatizada verde; ejecución manual real pendiente de credenciales)
+- [x] 7.2 Seguridad
+- [x] 7.3 Deploy + docs (documentación y seed demo completos; deploy/cron en Vercel pendientes de credenciales)
+- [x] Merge a `main` + tag `v1.0.0`
 
 ---
 

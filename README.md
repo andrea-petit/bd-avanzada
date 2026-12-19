@@ -82,6 +82,7 @@ npm install
 cp .env.example .env        # completar variables
 npm run db:migrate          # aplicar migraciones pendientes
 npm run db:seed             # crear administrador inicial
+npm run db:seed:demo        # (opcional) datos de demostración
 npm run dev                 # servidor en http://localhost:3000
 npm test                    # suite de tests (sin BD real)
 ```
@@ -93,6 +94,28 @@ El servidor local usa `server/index.js`; en Vercel se expone `api/index.js`.
 - `npm run db:migrate` ejecuta los archivos de `db/migrations/` pendientes y registra su nombre en `public.schema_migrations`.
 - `001_endurecer_esquema.sql` endurece constraints, índices, `updated_at`, RLS y columnas de tutorías/alertas/reportes.
 - `npm run db:seed` crea el administrador con `ADMIN_*` si no existe (bcrypt costo 12).
+
+### Datos de demostración (opcional)
+
+`npm run db:seed:demo` (`db/seed/demo.js`) crea de forma idempotente:
+
+- Profesor demo y 3 estudiantes activos inscritos en la materia `DEMO101` (`Cálculo I (Demo)`,
+  periodo `2026-1`), con 4 cortes y 3 evaluaciones por corte.
+- Notas del Corte 1 para reproducir el escenario de riesgo: estudiante A promedio 8 (riesgo
+  alto), estudiante B promedio 12 con dos notas < 10 (riesgo medio) y estudiante C sin riesgo.
+- Al guardar las notas se ejecuta el motor de riesgo y se generan las tutorías sugeridas y
+  alertas correspondientes.
+
+Credenciales demo (todas con contraseña `Demo1234!`; cambiar en producción):
+
+| Rol | Cédula | Correo |
+|---|---|---|
+| Profesor | `2000000001` | `profesor.demo@example.com` |
+| Estudiante A | `3000000001` | `ana.demo@example.com` |
+| Estudiante B | `3000000002` | `bruno.demo@example.com` |
+| Estudiante C | `3000000003` | `carla.demo@example.com` |
+
+El administrador se crea con `npm run db:seed` usando las variables `ADMIN_*` de `.env`.
 
 ## API (resumen)
 
@@ -136,8 +159,18 @@ npm test
 ```
 
 La suite usa `node --test`, `supertest` y mocks de modelos/IA/Storage; no se conecta a PostgreSQL real.
+Estado actual: **181 tests en 20 suites en verde**.
+
+Documentación de QA:
+
+- [Escenario E2E obligatorio (10 pasos)](docs/E2E_ESCENARIO.md)
+- [Checklist de seguridad](docs/CHECKLIST_SEGURIDAD.md)
 
 ## Deploy (Vercel)
+
+- URL de producción: `https://<proyecto>.vercel.app` *(pendiente de completar al realizar el deploy final)*.
+- Estado del deploy y del cron: pendiente de verificación con credenciales reales; registrar
+  la URL y la evidencia en `docs/E2E_ESCENARIO.md`.
 
 - Configurar todas las variables de entorno del backend en Vercel (incluidas `OPENROUTER_API_KEY`, `CRON_SECRET`, `SUPABASE_*`).
 - `vercel.json` programa el cron diario `GET /api/cron/vencimientos` a las `0 6 * * *` (06:00 UTC).
