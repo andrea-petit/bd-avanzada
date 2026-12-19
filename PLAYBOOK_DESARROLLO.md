@@ -668,13 +668,14 @@ server/middlewares/validate.js    # zod sobre body/query/params
 
 ### Paso 7.2 — Checklist de seguridad
 
-- [ ] Ninguna clave en el repo (`git log -p | Select-String` o revisión manual).
-- [ ] Rate limit activo en login y chat.
-- [ ] Todos los endpoints validan rol y ownership (revisar tabla §6.3).
-- [ ] RLS activo en Supabase; frontend no usa `SUPABASE_SERVICE_ROLE_KEY`.
-- [ ] Uploads limitados por tamaño y tipo.
-- [ ] Errores no filtran stack traces en producción.
-- [ ] `npm audit` sin vulnerabilidades críticas/altas (o justificadas).
+- [x] Ninguna clave en el repo (`git log -p | Select-String` o revisión manual).
+- [x] Rate limit activo en login y chat.
+- [x] Todos los endpoints validan rol y ownership (revisar tabla §6.3).
+- [x] RLS activo en Supabase; frontend no usa `SUPABASE_SERVICE_ROLE_KEY`.
+- [x] Uploads limitados por tamaño y tipo.
+- [x] Errores no filtran stack traces en producción.
+- [x] `npm audit` sin vulnerabilidades críticas/altas (o justificadas).
+**Estado:** evidencia en `docs/CHECKLIST_SEGURIDAD.md`; `unzipper` alto corregido con override (`package-lock.json` regenerado), quedan 6 moderadas transitivas de `exceljs` justificadas.
 **Commit:** `fix(seguridad): aplicar correcciones del checklist`
 
 ### Paso 7.3 — Deploy final y documentación
