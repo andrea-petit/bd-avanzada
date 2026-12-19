@@ -415,7 +415,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 ### DoD Fase 3
 - [x] 3.1 Cálculos + tests
 - [x] 3.2 API notas
-- [ ] 3.3 Excel notas
+- [x] 3.3 Excel notas
 - [ ] 3.4 API + Excel asistencia
 - [ ] `npm test` verde
 - [ ] Merge a `main` + tag `v0.4.0`
