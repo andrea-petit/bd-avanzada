@@ -1,7 +1,8 @@
 # PLAYBOOK TÉCNICO — Sistema de Tutorías Académicas con IA
 
-> Guía de desarrollo del proyecto. Fuente de verdad para arquitectura, base de datos, reglas de negocio, API y convenciones.
-> Estado: **diseño inicial** (aún sin código). Repo por inicializar en esta carpeta.
+> Guía técnica del proyecto. Fuente de verdad para arquitectura, base de datos, reglas de negocio, API y convenciones.
+> Para el orden de ejecución paso a paso ver [`PLAYBOOK_DESARROLLO.md`](./PLAYBOOK_DESARROLLO.md).
+> Estado: **diseño inicial** (aún sin código). Repo inicializado en GitHub (`andrea-petit/bd-avanzada`).
 
 ---
 
