@@ -474,7 +474,7 @@ server/middlewares/validate.js    # zod sobre body/query/params
 
 ### DoD Fase 4
 - [x] 4.1 Reglas puras + tests
-- [ ] 4.2 Persistencia + hook + endpoint
+- [x] 4.2 Persistencia + hook + endpoint
 - [ ] 4.3 API alertas
 - [ ] `npm test` verde
 - [ ] Merge a `main` + tag `v0.5.0`
