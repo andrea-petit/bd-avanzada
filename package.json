@@ -5,11 +5,15 @@
   "workspaces": [
     "server"
   ],
+  "overrides": {
+    "unzipper": "^0.12.5"
+  },
   "scripts": {
     "dev": "npm run dev -w server",
     "dev:server": "npm run dev -w server",
     "test": "node --test",
     "db:migrate": "node server/scripts/migrate.js",
-    "db:seed": "node server/scripts/seed-admin.js"
+    "db:seed": "node server/scripts/seed-admin.js",
+    "db:seed:demo": "node db/seed/demo.js"
   }
 }

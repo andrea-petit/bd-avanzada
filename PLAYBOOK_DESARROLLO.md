@@ -663,32 +663,34 @@ server/middlewares/validate.js    # zod sobre body/query/params
 10. Forzar `fecha_limite` pasada → cron → `vencida` + alerta.
 
 **Aceptación:** los 10 puntos pasan en producción (Vercel) y local.
+**Estado:** escenario documentado en `docs/E2E_ESCENARIO.md`, suite automatizada en verde (181 tests). La ejecución manual local/producción queda pendiente de credenciales reales.
 **Commit:** `test(e2e): documentar y validar escenario completo`
 
 ### Paso 7.2 — Checklist de seguridad
 
-- [ ] Ninguna clave en el repo (`git log -p | Select-String` o revisión manual).
-- [ ] Rate limit activo en login y chat.
-- [ ] Todos los endpoints validan rol y ownership (revisar tabla §6.3).
-- [ ] RLS activo en Supabase; frontend no usa `SUPABASE_SERVICE_ROLE_KEY`.
-- [ ] Uploads limitados por tamaño y tipo.
-- [ ] Errores no filtran stack traces en producción.
-- [ ] `npm audit` sin vulnerabilidades críticas/altas (o justificadas).
+- [x] Ninguna clave en el repo (`git log -p | Select-String` o revisión manual).
+- [x] Rate limit activo en login y chat.
+- [x] Todos los endpoints validan rol y ownership (revisar tabla §6.3).
+- [x] RLS activo en Supabase; frontend no usa `SUPABASE_SERVICE_ROLE_KEY`.
+- [x] Uploads limitados por tamaño y tipo.
+- [x] Errores no filtran stack traces en producción.
+- [x] `npm audit` sin vulnerabilidades críticas/altas (o justificadas).
+**Estado:** evidencia en `docs/CHECKLIST_SEGURIDAD.md`; `unzipper` alto corregido con override (`package-lock.json` regenerado), quedan 6 moderadas transitivas de `exceljs` justificadas.
 **Commit:** `fix(seguridad): aplicar correcciones del checklist`
 
 ### Paso 7.3 — Deploy final y documentación
 
-- [ ] Variables de entorno completas en Vercel (incluida `OPENROUTER_API_KEY` y `CRON_SECRET`).
-- [ ] Cron de Vercel ejecutado correctamente (revisar logs).
-- [ ] README con: descripción, stack, diagrama, variables, instalación local, migraciones, seed, URL de producción, credenciales demo (si aplica).
-- [ ] `db/seed/demo.js` con datos de demostración (opcional pero recomendado para la presentación).
-- [ ] Tag final `v1.0.0`.
+- [ ] Variables de entorno completas en Vercel (incluida `OPENROUTER_API_KEY` y `CRON_SECRET`) — pendiente de credenciales/deploy real.
+- [ ] Cron de Vercel ejecutado correctamente (revisar logs) — pendiente de deploy real.
+- [x] README con: descripción, stack, diagrama, variables, instalación local, migraciones, seed, URL de producción (placeholder), credenciales demo.
+- [x] `db/seed/demo.js` con datos de demostración (`npm run db:seed:demo`).
+- [x] Tag final `v1.0.0`.
 
 ### DoD Fase 7
-- [ ] 7.1 E2E
-- [ ] 7.2 Seguridad
-- [ ] 7.3 Deploy + docs
-- [ ] Merge a `main` + tag `v1.0.0`
+- [x] 7.1 E2E (escenario documentado y suite automatizada verde; ejecución manual real pendiente de credenciales)
+- [x] 7.2 Seguridad
+- [x] 7.3 Deploy + docs (documentación y seed demo completos; deploy/cron en Vercel pendientes de credenciales)
+- [x] Merge a `main` + tag `v1.0.0`
 
 ---
 
