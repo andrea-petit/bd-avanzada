@@ -282,12 +282,12 @@ server/middlewares/validate.js    # zod sobre body/query/params
 **Commit:** `feat(inscripciones): agregar pre-carga de estudiantes y nomina`
 
 ### DoD Fase 1
-- [ ] 1.1 Auth
-- [ ] 1.2 Usuarios
-- [ ] 1.3 Materias
-- [ ] 1.4 Inscripciones
-- [ ] `npm test` verde
-- [ ] Merge a `main` + tag `v0.2.0`
+- [x] 1.1 Auth
+- [x] 1.2 Usuarios
+- [x] 1.3 Materias
+- [x] 1.4 Inscripciones
+- [x] `npm test` verde
+- [x] Merge a `main` + tag `v0.2.0`
 
 ---
 
