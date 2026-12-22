@@ -1,0 +1,83 @@
+.boton {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--esp-2);
+  border: 0;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--tinta);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-instantanea) var(--ease-salida);
+}
+.boton:hover { background: var(--hoja-hundida); }
+.botonLateral { color: #ffffff; }
+.botonLateral:hover { background: rgba(255, 255, 255, 0.08); }
+.botonLateral .avatar { background: var(--terciario); color: #0F1B3D; }
+.botonLateral .rol { color: rgba(255, 255, 255, 0.62); }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radio-pildora);
+  background: var(--tinta);
+  color: #fff;
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  flex: none;
+}
+.datos { display: flex; flex-direction: column; min-width: 0; }
+.nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--texto-sm); font-weight: 600; }
+.rol { font-size: var(--texto-xs); color: var(--tinta-suave); }
+.compacto { width: auto; min-height: 44px; padding: var(--esp-1); }
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--esp-2);
+  min-width: 200px;
+  max-width: 260px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: var(--hoja);
+  color: var(--tinta);
+  box-shadow: var(--sombra-flotante);
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transform-origin: top right;
+  transition:
+    opacity var(--dur-rapida) var(--ease-salida),
+    transform var(--dur-rapida) var(--ease-salida),
+    overlay var(--dur-rapida) allow-discrete,
+    display var(--dur-rapida) allow-discrete;
+}
+@starting-style {
+  .menu:popover-open {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.menuCuenta { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--borde); margin-bottom: var(--esp-1); }
+.menuNombre { font-weight: 600; font-size: var(--texto-sm); }
+.menuCorreo { font-size: var(--texto-xs); color: var(--tinta-suave); overflow-wrap: anywhere; }
+.salir {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  border: 0;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--peligro);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.salir:hover { background: var(--peligro-bg); }

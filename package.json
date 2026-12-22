@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "overrides": {
     "unzipper": "^0.12.5"
@@ -11,7 +12,10 @@
   "scripts": {
     "dev": "npm run dev -w server",
     "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client",
     "test": "node --test",
+    "test:client": "npm run test -w client",
     "db:migrate": "node server/scripts/migrate.js",
     "db:seed": "node server/scripts/seed-admin.js",
     "db:seed:demo": "node db/seed/demo.js"

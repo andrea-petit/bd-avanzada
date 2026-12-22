@@ -1,0 +1,175 @@
+.pagina {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-5);
+  min-height: 100dvh;
+  padding: clamp(4.75rem, 9vw, 6rem) var(--esp-4) var(--esp-6);
+  overflow: hidden;
+  background: var(--hero-fondo);
+  color: #ffffff;
+  isolation: isolate;
+}
+
+.fondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.trama {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(circle at center, #000 10%, transparent 78%);
+  pointer-events: none;
+}
+
+.orbeUno,
+.orbeDos {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.orbeUno {
+  top: -14rem;
+  right: -10rem;
+  width: 34rem;
+  height: 34rem;
+  background: radial-gradient(circle, rgba(255, 61, 139, 0.55) 0%, rgba(255, 61, 139, 0) 68%);
+  animation: flotar 14s var(--ease-entrada) infinite alternate;
+}
+
+.orbeDos {
+  bottom: -16rem;
+  left: -12rem;
+  width: 36rem;
+  height: 36rem;
+  background: radial-gradient(circle, rgba(76, 116, 255, 0.35) 0%, rgba(76, 116, 255, 0) 68%);
+  animation: flotar 18s var(--ease-entrada) infinite alternate-reverse;
+}
+
+@keyframes flotar {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(-2rem, 2rem, 0) scale(1.08);
+  }
+}
+
+.tema {
+  position: absolute;
+  top: var(--esp-4);
+  right: var(--esp-4);
+  z-index: 2;
+}
+
+.tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+  width: min(100%, 460px);
+  padding: clamp(1.6rem, 5vw, 2.75rem);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 26px;
+  background: var(--hoja);
+  color: var(--tinta);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 40px 90px -30px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+
+.tarjeta::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(90deg, var(--terciario) 0%, #ff7cb2 55%, transparent 100%);
+}
+
+:global(:root[data-tema='oscuro']) .tarjeta {
+  background: #101e45;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-1);
+  text-align: center;
+}
+
+.logo {
+  font-family: var(--fuente-display);
+  font-size: clamp(1.9rem, 5vw, 2.35rem);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--tinta);
+}
+
+.lema {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--radio-pildora);
+  background: var(--terciario-suave);
+  color: var(--terciario-texto);
+  font-size: var(--texto-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  text-align: center;
+}
+
+.titulo {
+  font-family: var(--fuente-display);
+  font-size: clamp(1.85rem, 4.6vw, 2.5rem);
+  line-height: 1.1;
+}
+
+.descripcion {
+  margin-inline: auto;
+  max-width: 36ch;
+  color: var(--tinta-suave);
+  font-size: var(--texto-md);
+  line-height: 1.55;
+}
+
+.piePagina {
+  max-width: 46ch;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--texto-sm);
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .pagina {
+    padding-inline: var(--esp-3);
+  }
+
+  .tarjeta {
+    padding: 1.35rem 1.1rem 1.5rem;
+    border-radius: 22px;
+  }
+}

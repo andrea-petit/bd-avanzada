@@ -1,0 +1,196 @@
+:root {
+  color-scheme: light;
+
+  /* Marca: azul noche, blanco y rosa */
+  --primario: #0F1B3D;
+  --primario-600: #1B2D63;
+  --primario-suave: #E9EDF9;
+  --secundario: #FFFFFF;
+  --terciario: #FF3D8B;
+  --terciario-hover: #F02578;
+  --terciario-suave: #FFE9F2;
+  --terciario-texto: #C81E67;
+  --extra: #6C4DFF;
+  --extra-hover: #5A3BE8;
+  --extra-suave: #EEEBFF;
+  --extra-texto: #4A2BD6;
+  --extra-borde: #CFC5FF;
+
+  /* Papel, tinta y marcador */
+  --papel: #F4F6FC;
+  --hoja: #FFFFFF;
+  --hoja-hundida: #F7F9FE;
+  --tinta: #0F1B3D;
+  --tinta-suave: #4B5878;
+  --tinta-tenue: #6B7896;
+  --borde: #DDE3F0;
+  --borde-fuerte: #B9C4DC;
+
+  --cobalto: #0F1B3D;
+  --cobalto-hover: #1B2D63;
+  --cobalto-suave: #E9EDF9;
+  --cobalto-texto: #1B2D63;
+  --cobalto-borde: #C9D3EA;
+  --marcador: #FF3D8B;
+  --marcador-texto: #0F1B3D;
+
+  /* Botones principales */
+  --boton-primario-fondo: var(--extra);
+  --boton-primario-hover: var(--extra-hover);
+  --boton-primario-texto: #FFFFFF;
+
+  /* Estados */
+  --ok: #17604C;
+  --ok-bg: #E8F5F0;
+  --ok-borde: #B7DFD2;
+  --aviso: #8A4B00;
+  --aviso-bg: #FBF1E3;
+  --aviso-borde: #F1D6AE;
+  --peligro: #9E2F22;
+  --peligro-bg: #FBEAE8;
+  --peligro-borde: #EFC4BE;
+  --peligro-solido: #C0392B;
+  --peligro-solido-hover: #A93226;
+  --ia: #4F347A;
+  --ia-bg: #F1ECF8;
+  --ia-borde: #D9CCEB;
+
+  --foco: #FF3D8B;
+  --velo: rgba(15, 27, 61, 0.52);
+
+  /* Fondo y brillos decorativos */
+  --fondo-brillo-1: rgba(255, 61, 139, 0.1);
+  --fondo-brillo-2: rgba(15, 27, 61, 0.07);
+  --hero-fondo: linear-gradient(135deg, #0F1B3D 0%, #172B60 55%, #0A132C 100%);
+  --hero-brillo: rgba(255, 61, 139, 0.38);
+
+  /* Tipografía */
+  --fuente-display: 'Anton', 'Arial Narrow', 'Arial Black', 'Segoe UI', sans-serif;
+  --fuente-subtitulo: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fuente-ui: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --texto-xs: 0.75rem;
+  --texto-sm: 0.875rem;
+  --texto-md: 1rem;
+  --texto-lg: 1.125rem;
+  --texto-xl: 1.375rem;
+
+  --interlinea-ajustada: 1.2;
+  --interlinea-normal: 1.5;
+  --interlinea-amplia: 1.6;
+
+  --display-sm: clamp(1.65rem, 1.4rem + 1.1vw, 2.15rem);
+  --display-md: clamp(2rem, 1.55rem + 2.2vw, 3rem);
+  --display-lg: clamp(2.6rem, 1.8rem + 4vw, 4.4rem);
+
+  /* Espaciado (base 4 px) */
+  --esp-1: 0.25rem;
+  --esp-2: 0.5rem;
+  --esp-3: 0.75rem;
+  --esp-4: 1rem;
+  --esp-5: 1.25rem;
+  --esp-6: 1.5rem;
+  --esp-8: 2rem;
+  --esp-10: 2.5rem;
+  --esp-12: 3rem;
+  --esp-16: 4rem;
+  --esp-pagina: clamp(1rem, 3vw, 2.5rem);
+
+  /* Radios con jerarquía */
+  --radio-control: 10px;
+  --radio-panel: 18px;
+  --radio-pildora: 999px;
+
+  /* Sombras */
+  --sombra-barra: 0 1px 0 rgba(15, 27, 61, 0.06), 0 8px 24px -16px rgba(15, 27, 61, 0.3);
+  --sombra-flotante: 0 2px 4px rgba(15, 27, 61, 0.08), 0 24px 48px -16px rgba(15, 27, 61, 0.35);
+  --sombra-tarjeta: 0 18px 40px -28px rgba(15, 27, 61, 0.35);
+  --sombra-hero: 0 30px 60px -30px rgba(15, 27, 61, 0.55);
+
+  /* Capas */
+  --z-barra: 20;
+  --z-menu: 30;
+  --z-dialogo: 50;
+  --z-toast: 60;
+
+  /* Movimiento */
+  --dur-instantanea: 90ms;
+  --dur-rapida: 160ms;
+  --dur-media: 240ms;
+  --dur-lenta: 420ms;
+  --dur-marcador: 620ms;
+  --ease-salida: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-entrada: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Medidas de layout */
+  --ancho-barra-lateral: 264px;
+  --ancho-contenido: 1180px;
+  --ancho-lectura: 68ch;
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+
+  --primario: #0F1B3D;
+  --primario-600: #182A57;
+  --primario-suave: #16254D;
+  --secundario: #FFFFFF;
+  --terciario: #FF3D8B;
+  --terciario-hover: #FF5E9F;
+  --terciario-suave: rgba(255, 61, 139, 0.16);
+  --terciario-texto: #FF8FBE;
+  --extra: #7C5CFF;
+  --extra-hover: #6C4DFF;
+  --extra-suave: rgba(124, 92, 255, 0.18);
+  --extra-texto: #CFC5FF;
+  --extra-borde: rgba(124, 92, 255, 0.4);
+
+  --papel: #070D1F;
+  --hoja: #0F1B3D;
+  --hoja-hundida: #0B1530;
+  --tinta: #F5F7FF;
+  --tinta-suave: #B6C2E0;
+  --tinta-tenue: #8B99BD;
+  --borde: #22345F;
+  --borde-fuerte: #33497D;
+
+  --cobalto: #FF3D8B;
+  --cobalto-hover: #FF5E9F;
+  --cobalto-suave: rgba(255, 61, 139, 0.16);
+  --cobalto-texto: #FF8FBE;
+  --cobalto-borde: rgba(255, 61, 139, 0.35);
+  --marcador: #FF3D8B;
+  --marcador-texto: #0F1B3D;
+
+  --boton-primario-fondo: #6C4DFF;
+  --boton-primario-hover: #5A3BE8;
+  --boton-primario-texto: #FFFFFF;
+
+  --ok: #6EE7B7;
+  --ok-bg: rgba(23, 96, 76, 0.28);
+  --ok-borde: rgba(110, 231, 183, 0.35);
+  --aviso: #FBBF24;
+  --aviso-bg: rgba(138, 75, 0, 0.28);
+  --aviso-borde: rgba(251, 191, 36, 0.35);
+  --peligro: #FDA4AF;
+  --peligro-bg: rgba(158, 47, 34, 0.3);
+  --peligro-borde: rgba(253, 164, 175, 0.35);
+  --peligro-solido: #E5484D;
+  --peligro-solido-hover: #F05A5F;
+  --ia: #C4B5FD;
+  --ia-bg: rgba(79, 52, 122, 0.32);
+  --ia-borde: rgba(196, 181, 253, 0.35);
+
+  --foco: #FF8FBE;
+  --velo: rgba(3, 7, 18, 0.72);
+
+  --fondo-brillo-1: rgba(255, 61, 139, 0.16);
+  --fondo-brillo-2: rgba(15, 27, 61, 0.55);
+  --hero-fondo: linear-gradient(135deg, #12214A 0%, #1B316B 55%, #0A132C 100%);
+  --hero-brillo: rgba(255, 61, 139, 0.45);
+
+  --sombra-barra: 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --sombra-flotante: 0 24px 60px -18px rgba(0, 0, 0, 0.75);
+  --sombra-tarjeta: 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  --sombra-hero: 0 30px 70px -30px rgba(0, 0, 0, 0.8);
+}

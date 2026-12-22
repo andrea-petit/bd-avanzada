@@ -1,0 +1,35 @@
+.pila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.pila--compacta {
+  gap: var(--esp-2);
+}
+
+.pila--holgada {
+  gap: var(--esp-8);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.fila--separada {
+  justify-content: space-between;
+}
+
+.rejilla {
+  display: grid;
+  gap: var(--esp-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+
+.contenedor {
+  width: min(100% - 2 * var(--esp-pagina), var(--ancho-contenido));
+  margin-inline: auto;
+}

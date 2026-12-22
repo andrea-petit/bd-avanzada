@@ -1,0 +1,16 @@
+.hoja { background: var(--hoja); border: 1px solid var(--borde); border-radius: var(--radio-panel); overflow: clip; }
+.cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-4) var(--esp-5); border-bottom: 1px solid var(--borde); }
+.titulos { min-width: 0; }
+.titulo { font-family: var(--fuente-display); font-weight: 400; font-size: 1.5rem; line-height: 1.15; }
+.descripcion { margin-top: var(--esp-1); font-size: var(--texto-sm); color: var(--tinta-suave); max-width: var(--ancho-lectura); }
+.cuerpo { padding: var(--esp-5); }
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.lomo_peligro { border-left: 4px solid var(--peligro); }
+.lomo_aviso { border-left: 4px solid var(--aviso); }
+.lomo_ok { border-left: 4px solid var(--ok); }
+.lomo_ia { border-left: 4px solid var(--ia); }
+.lomo_info { border-left: 4px solid var(--cobalto); }
+
+@media (max-width: 767px) {
+  .cabecera, .cuerpo { padding-inline: var(--esp-4); }
+}

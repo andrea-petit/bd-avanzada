@@ -1,0 +1,21 @@
+.envoltura {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.girar {
+  animation: girar 0.9s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girar {
+    animation: none;
+  }
+}

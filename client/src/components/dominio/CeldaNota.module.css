@@ -1,0 +1,19 @@
+.envoltura { display: inline-flex; }
+.celda {
+  width: 84px;
+  min-height: 40px;
+  padding: 0 var(--esp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  transition: border-color var(--dur-instantanea) var(--ease-salida), background-color var(--dur-instantanea) var(--ease-salida);
+}
+.celda:hover:not(:disabled) { border-color: var(--borde-fuerte); background: var(--hoja); }
+.celda:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; border-color: var(--cobalto); background: var(--hoja); }
+.celda::placeholder { color: var(--tinta-tenue); }
+.error { border-color: var(--peligro); background: var(--peligro-bg); }
+.celda:disabled { color: var(--tinta-tenue); cursor: not-allowed; }
+@media (pointer: coarse) { .celda { min-height: 44px; width: 92px; } }

@@ -1,0 +1,82 @@
+.dialogo {
+  width: min(560px, calc(100vw - 2 * var(--esp-4)));
+  max-height: min(86dvh, 760px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-panel);
+  background: transparent;
+  color: var(--tinta);
+  box-shadow: var(--sombra-flotante);
+  overflow: visible;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--dur-media) var(--ease-salida),
+    transform var(--dur-media) var(--ease-salida),
+    overlay var(--dur-media) allow-discrete,
+    display var(--dur-media) allow-discrete;
+}
+
+.dialogo::backdrop {
+  background: var(--velo);
+  opacity: 1;
+  transition:
+    opacity var(--dur-media) var(--ease-salida),
+    overlay var(--dur-media) allow-discrete,
+    display var(--dur-media) allow-discrete;
+}
+
+@starting-style {
+  .dialogo[open] {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+
+  .dialogo[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.dialogo:not([open]) {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+.hoja {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-panel);
+  background: var(--hoja);
+  overflow: hidden;
+}
+.cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); padding: var(--esp-5) var(--esp-5) var(--esp-4); }
+.titulos { min-width: 0; }
+.titulo { font-family: var(--fuente-display); font-weight: 400; font-size: 1.625rem; line-height: 1.1; }
+.descripcion { margin-top: var(--esp-1); font-size: var(--texto-sm); color: var(--tinta-suave); }
+.cuerpo { padding: 0 var(--esp-5) var(--esp-5); overflow-y: auto; }
+.pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-2); padding: var(--esp-4) var(--esp-5); border-top: 1px solid var(--borde); background: var(--hoja-hundida); }
+
+@media (max-width: 767px) {
+  .dialogo {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: auto 0 0;
+  }
+
+  .dialogo:not([open]) {
+    transform: translateY(100%);
+  }
+
+  @starting-style {
+    .dialogo[open] {
+      transform: translateY(100%);
+    }
+  }
+
+  .hoja { border-radius: var(--radio-panel) var(--radio-panel) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .pie > * { flex: 1 1 auto; }
+}

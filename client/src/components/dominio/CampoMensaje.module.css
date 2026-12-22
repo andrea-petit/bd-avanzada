@@ -1,0 +1,9 @@
+.formulario { display: grid; gap: var(--esp-2); padding: var(--esp-3); border: 1px solid var(--borde-fuerte); border-radius: var(--radio-panel); background: var(--hoja); transition: border-color var(--dur-instantanea) var(--ease-salida); }
+.formulario:focus-within { border-color: var(--cobalto); box-shadow: 0 0 0 1px var(--cobalto); }
+.area { width: 100%; min-height: 24px; max-height: 160px; padding: 0; border: 0; outline: none; background: transparent; line-height: 1.5; resize: none; field-sizing: content; }
+.area:disabled { color: var(--tinta-tenue); cursor: not-allowed; }
+@supports not (field-sizing: content) { .area { min-height: 48px; } }
+.pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.ayuda { flex: 1 1 220px; font-size: var(--texto-xs); color: var(--tinta-suave); }
+.contador { font-size: var(--texto-xs); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .atajo { display: none; } }

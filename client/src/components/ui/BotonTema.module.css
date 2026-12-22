@@ -1,0 +1,75 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  flex: none;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--hoja);
+  color: var(--tinta);
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-rapida) var(--ease-salida),
+    border-color var(--dur-rapida) var(--ease-salida),
+    color var(--dur-rapida) var(--ease-salida),
+    transform var(--dur-instantanea) var(--ease-salida);
+}
+
+.boton:hover {
+  border-color: var(--terciario);
+  color: var(--terciario-texto);
+  transform: translateY(-1px);
+}
+
+.boton:active {
+  transform: translateY(0);
+}
+
+.conTexto {
+  width: auto;
+  padding: 0 var(--esp-4);
+}
+
+.superficie {
+  background: var(--hoja);
+}
+
+.sobreOscuro {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+}
+
+.sobreOscuro:hover {
+  border-color: var(--terciario);
+  background: rgba(255, 61, 139, 0.24);
+  color: #ffffff;
+}
+
+.lateral {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 var(--esp-3);
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.lateral:hover {
+  border-color: rgba(255, 61, 139, 0.7);
+  background: rgba(255, 61, 139, 0.18);
+  color: #ffffff;
+}
+
+@media (pointer: coarse) {
+  .boton {
+    min-height: 44px;
+  }
+}

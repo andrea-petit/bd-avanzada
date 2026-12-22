@@ -1,0 +1,37 @@
+.riel {
+  position: relative;
+  height: 8px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pildora);
+  background: var(--hoja-hundida);
+}
+
+.relleno {
+  display: block;
+  height: 100%;
+  width: var(--valor, 0%);
+  border-radius: inherit;
+  background: var(--tono-barra, var(--cobalto));
+  transform-origin: left center;
+  animation: crecer var(--dur-lenta) var(--ease-salida) both;
+}
+
+@keyframes crecer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.ok { --tono-barra: var(--ok); }
+.peligro { --tono-barra: var(--peligro); }
+.info { --tono-barra: var(--cobalto); }
+
+.umbral {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--tinta);
+  transform: translateX(-1px);
+}

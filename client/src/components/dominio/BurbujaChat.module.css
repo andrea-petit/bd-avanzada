@@ -1,0 +1,43 @@
+.burbuja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  max-width: min(78%, 560px);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-panel);
+  animation: aparecer var(--dur-media) var(--ease-entrada) both;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.estudiante {
+  align-self: flex-end;
+  border-color: var(--borde-fuerte);
+  border-bottom-right-radius: 4px;
+  background: var(--hoja);
+}
+
+.ia {
+  align-self: flex-start;
+  border-color: var(--ia-borde);
+  border-left: 4px solid var(--ia);
+  border-bottom-left-radius: 4px;
+  background: var(--ia-bg);
+}
+
+.autor { font-size: var(--texto-xs); font-weight: 700; color: var(--ia); }
+.contenido { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hora { display: block; margin-top: var(--esp-1); font-size: var(--texto-xs); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.estudiante .hora { text-align: right; }
+.sistema { align-self: center; max-width: 80%; text-align: center; font-size: var(--texto-sm); color: var(--tinta-suave); }
+.sistema time { display: block; margin-top: 2px; font-size: var(--texto-xs); }
+
+@media (max-width: 767px) {
+  .burbuja { max-width: 88%; }
+}

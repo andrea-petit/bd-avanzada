@@ -1,0 +1,2 @@
+.plazo { font-size: var(--texto-sm); color: var(--tinta-suave); }
+.urgente { color: var(--peligro); font-weight: 600; }

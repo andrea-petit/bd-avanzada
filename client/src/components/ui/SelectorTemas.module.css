@@ -1,0 +1,6 @@
+.grupo { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; padding: 0; border: 0; }
+.leyenda { padding: 0; font-size: var(--texto-sm); font-weight: 600; }
+.contador { font-size: var(--texto-sm); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.corte { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--hoja-hundida); }
+.corteTitulo { font-size: var(--texto-sm); font-weight: 600; color: var(--tinta-suave); }
+.lista { display: flex; flex-direction: column; }

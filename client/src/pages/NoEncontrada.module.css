@@ -1,0 +1,58 @@
+.pagina {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding-block: var(--esp-12);
+  background:
+    linear-gradient(to bottom, transparent 0, transparent calc(var(--esp-8) - 1px), var(--borde) calc(var(--esp-8) - 1px), var(--borde) var(--esp-8)),
+    var(--papel);
+}
+
+.interior {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-4);
+  max-width: 34rem;
+  text-align: center;
+}
+
+.cifra {
+  font-family: var(--fuente-display);
+  font-size: clamp(5rem, 18vw, 9rem);
+  line-height: 0.9;
+  color: var(--cobalto);
+  letter-spacing: -0.03em;
+}
+
+.titulo {
+  font-size: var(--display-sm);
+}
+
+.texto {
+  color: var(--tinta-suave);
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-5);
+  border-radius: var(--radio-control);
+  background: var(--extra);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--dur-rapida) var(--ease-salida);
+}
+
+.enlace:hover {
+  background: var(--extra-hover);
+  color: #fff;
+}
+
+.enlace:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}

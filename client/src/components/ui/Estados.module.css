@@ -1,0 +1,15 @@
+.estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-10) var(--esp-6);
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: var(--radio-panel);
+  background: var(--hoja);
+  text-align: center;
+}
+.icono { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--esp-2); border-radius: var(--radio-pildora); background: var(--hoja-hundida); color: var(--tinta-suave); }
+.titulo { font-family: var(--fuente-display); font-weight: 400; font-size: var(--display-sm); line-height: 1.1; max-width: 24ch; }
+.texto { max-width: 46ch; color: var(--tinta-suave); }
+.accion { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); margin-top: var(--esp-3); }

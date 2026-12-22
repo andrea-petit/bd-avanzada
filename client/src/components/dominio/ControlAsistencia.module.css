@@ -1,0 +1,11 @@
+.grupo { min-width: 0; margin: 0; padding: 0; border: 0; }
+.opciones { display: inline-flex; border: 1px solid var(--borde-fuerte); border-radius: var(--radio-control); background: var(--hoja); overflow: hidden; }
+.opcion { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 var(--esp-3); color: var(--tinta-suave); font-size: var(--texto-sm); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-instantanea) var(--ease-salida), color var(--dur-instantanea) var(--ease-salida); }
+.opcion + .opcion { border-left: 1px solid var(--borde); }
+.opcion:hover { background: var(--hoja-hundida); }
+.opcion:has(input:focus-visible) { outline: 2px solid var(--foco); outline-offset: -2px; z-index: 1; }
+.activa { font-weight: 700; }
+.presente.activa { background: var(--ok-bg); color: var(--ok); }
+.ausente.activa { background: var(--peligro-bg); color: var(--peligro); }
+.justificado.activa { background: var(--aviso-bg); color: var(--aviso); }
+@media (pointer: coarse) { .opcion { min-height: 44px; } }
