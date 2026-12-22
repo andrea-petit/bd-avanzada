@@ -140,9 +140,17 @@ Todas las rutas (salvo health, login/activar y cron) requieren `Authorization: B
 - Si faltan `OPENROUTER_API_KEY` o `OPENROUTER_MODEL`, la API responde `503 IA_NO_CONFIGURADA`.
 - Decisión de chat: el mensaje del estudiante se guarda antes de llamar a la IA; si la IA falla se responde `502` y el siguiente envío reutiliza el historial.
 
-### Prueba manual real con OpenRouter (Paso 5.8 — pendiente de credenciales)
+### Prueba manual real con OpenRouter (Paso 5.8 — verificada)
 
-> Estado: **pendiente** de contar con `OPENROUTER_API_KEY` y `OPENROUTER_MODEL` reales. La suite automatizada cubre el flujo con IA mockeada.
+> Estado: **verificada** en local el 2026-12-21 con el modelo `deepseek/deepseek-v4.1-flash-1214`
+> vía OpenRouter. Evidencia: tutoría demo `id=2` (estudiante A, materia `DEMO101`) aprobada con
+> material `material-limites.txt` (1619 caracteres extraídos y guardados), 5 mensajes del
+> estudiante y 5 respuestas de la IA en español siguiendo las 3 fases; cierre con reporte JSON
+> válido en `reportes_tutoria` (`nivel_comprension=medio`, `puntos_debiles` con 3 elementos,
+> `requiere_alerta=false`), estado `completada` y `leido_por_profesor=true`. Al no requerir
+> alerta no se generó `bloqueo_critico`; se mantiene la alerta previa `bajo_rendimiento` alta.
+> La verificación en producción queda pendiente del deploy (Fase 7.3). La suite automatizada
+> cubre el flujo con IA mockeada.
 
 Checklist manual:
 
