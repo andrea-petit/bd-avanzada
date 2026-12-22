@@ -1,4 +1,3 @@
-import { PDFParse } from 'pdf-parse';
 import env from '../config/env.js';
 import { HttpError } from '../utils/httpError.js';
 
@@ -25,6 +24,7 @@ export function construirRutaMaterial(materiaId, tutoriaId, nombreOriginal) {
 }
 
 async function extraerTextoPdf(buffer) {
+  const { PDFParse } = await import('pdf-parse');
   const parser = new PDFParse({ data: buffer });
   try {
     const resultado = await parser.getText();
