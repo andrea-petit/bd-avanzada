@@ -1,6 +1,4 @@
-import '@fontsource/anton/latin-400.css';
-import '@fontsource/roboto/latin-400.css';
-import '@fontsource/roboto/latin-700.css';
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';

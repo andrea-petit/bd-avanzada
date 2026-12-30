@@ -1,5 +1,5 @@
 .shell {
-  --ancho-lateral: var(--ancho-barra-lateral);
+  --ancho-lateral: 256px;
   position: relative;
   min-height: 100dvh;
 }
@@ -20,13 +20,18 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp-3);
-  min-height: 64px;
-  padding: var(--esp-2) var(--esp-4);
-  border-bottom: 1px solid var(--borde);
-  background: var(--hoja);
-  background: color-mix(in srgb, var(--hoja) 88%, transparent);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--sombra-barra);
+  min-height: 68px;
+  padding: var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--hoja) 55%, transparent);
+  background: color-mix(in srgb, var(--papel) 82%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+.marcaSuperior {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 .barraAcciones {
@@ -35,17 +40,42 @@
   gap: var(--esp-2);
 }
 
+.logoMarca {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 15px;
+  background: var(--tinta);
+  color: var(--papel);
+  box-shadow: 0 12px 22px -14px rgba(23, 26, 43, 0.65);
+  transition: transform var(--dur-media) var(--ease-resorte);
+}
+
 .logo {
   font-family: var(--fuente-display);
-  font-size: 1.7rem;
-  font-weight: 400;
+  font-size: 1.35rem;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.045em;
   color: var(--tinta);
 }
 
 .contenido {
-  padding-block: var(--esp-6) calc(88px + env(safe-area-inset-bottom) + var(--esp-6));
+  padding-block: var(--esp-5) calc(108px + env(safe-area-inset-bottom));
+}
+
+/* Transición de ruta: el contenido entra con un deslizamiento corto. */
+.pagina {
+  animation: entrarPagina 420ms var(--ease-resorte) both;
+}
+
+@keyframes entrarPagina {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 .contenido:focus {
@@ -54,22 +84,21 @@
 
 .navInferior {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto 10px calc(10px + env(safe-area-inset-bottom));
   z-index: var(--z-barra);
-  padding: 0.4rem max(0.5rem, env(safe-area-inset-left)) calc(0.4rem + env(safe-area-inset-bottom))
-    max(0.5rem, env(safe-area-inset-right));
-  border-top: 1px solid var(--borde);
-  background: var(--hoja);
-  background: color-mix(in srgb, var(--hoja) 94%, transparent);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 -12px 30px -22px rgba(15, 27, 61, 0.45);
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--hoja) 65%, var(--borde));
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--hoja) 92%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 44px -18px rgba(48, 36, 86, 0.45);
 }
 
 .navInferior .lista {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 0.25rem;
+  gap: 4px;
 }
 
 .navInferior .enlace {
@@ -78,45 +107,60 @@
   justify-content: center;
   gap: 3px;
   min-height: 58px;
-  padding: 0.4rem 0.25rem;
-  border-left: 0;
-  border-radius: 14px;
-  font-size: 0.7rem;
+  padding: 0.35rem 0.25rem;
+  border-radius: 20px;
+  font-size: 0.69rem;
+  font-weight: 600;
   color: var(--tinta-suave);
 }
 
 .navInferior .enlace:hover {
   background: var(--cobalto-suave);
   color: var(--tinta);
+  transform: none;
+}
+
+@media (hover: none) {
+  .navInferior .enlace:hover {
+    background: transparent;
+    color: var(--tinta-suave);
+  }
 }
 
 .navInferior .activo {
-  background: var(--terciario-suave);
-  color: var(--terciario-texto);
+  background: var(--tinta);
+  color: var(--papel);
   font-weight: 700;
+  box-shadow: 0 12px 22px -14px rgba(23, 26, 43, 0.7);
+}
+
+.navInferior .activo:hover {
+  background: var(--tinta);
+  color: var(--papel);
 }
 
 .navInferior .activo::before {
   content: '';
   position: absolute;
-  top: 0;
+  top: 6px;
   left: 50%;
-  width: 26px;
+  width: 18px;
   height: 3px;
-  border-radius: 0 0 4px 4px;
-  background: var(--terciario);
+  border-radius: var(--radio-pildora);
+  background: var(--mantequilla);
   transform: translateX(-50%);
 }
 
 .navInferior .contador {
   position: absolute;
-  top: 4px;
-  right: calc(50% - 28px);
-  min-width: 18px;
-  padding: 1px 4px;
-  background: var(--terciario);
-  color: var(--marcador-texto);
+  top: 6px;
+  right: calc(50% - 30px);
+  min-width: 20px;
+  padding: 2px 5px;
+  background: var(--mantequilla);
+  color: var(--mantequilla-texto);
   font-size: 0.625rem;
+  box-shadow: 0 4px 10px -4px rgba(48, 36, 86, 0.4);
 }
 
 .lista {
@@ -129,50 +173,78 @@
   display: flex;
   align-items: center;
   gap: var(--esp-3);
-  min-height: 46px;
+  min-height: 50px;
   padding: 0 var(--esp-3);
-  border-left: 3px solid transparent;
-  border-radius: 12px;
+  border-radius: 16px;
   color: var(--tinta-suave);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   transition:
-    background-color var(--dur-instantanea) var(--ease-salida),
-    color var(--dur-instantanea) var(--ease-salida);
+    background-color var(--dur-rapida) var(--ease-salida),
+    color var(--dur-rapida) var(--ease-salida),
+    transform var(--dur-rapida) var(--ease-resorte),
+    box-shadow var(--dur-rapida) var(--ease-salida);
 }
 
-.enlace:hover {
-  background: var(--hoja-hundida);
-  color: var(--tinta);
+.enlace svg {
+  flex: none;
+  transition: transform var(--dur-media) var(--ease-resorte);
 }
 
 .activo {
-  border-left-color: var(--tinta);
-  color: var(--tinta);
-  font-weight: 600;
+  background: var(--tinta);
+  color: var(--papel);
+  font-weight: 700;
+  box-shadow: 0 14px 24px -16px rgba(23, 26, 43, 0.7);
+  animation: activarEnlace 360ms var(--ease-resorte) both;
+}
+
+@keyframes activarEnlace {
+  from {
+    transform: scale(0.94);
+  }
+}
+
+.activo:hover {
+  background: var(--tinta);
+  color: var(--papel);
+  transform: none;
 }
 
 .etiqueta {
   flex: 1;
+  min-width: 0;
 }
 
 .contador {
-  min-width: 22px;
-  padding: 2px 6px;
+  min-width: 24px;
+  padding: 3px 7px;
   border-radius: var(--radio-pildora);
-  background: var(--marcador);
-  color: var(--marcador-texto);
+  background: var(--terciario-suave);
+  color: var(--terciario-texto);
   font-size: var(--texto-xs);
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
+.activo .contador {
+  background: var(--mantequilla);
+  color: var(--mantequilla-texto);
+}
+
 .marca {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--esp-2) var(--esp-3) var(--esp-5);
+  padding: var(--esp-2) var(--esp-2) var(--esp-5);
+}
+
+.marcaPrincipal {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
 }
 
 .marcaTexto {
@@ -182,154 +254,129 @@
   min-width: 0;
 }
 
-.logoMono {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--fuente-display);
-  font-size: 1.9rem;
-  line-height: 1;
-  color: #ffffff;
-}
-
 .botonPlegar {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   flex: none;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.82);
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--tinta-suave);
   cursor: pointer;
   transition:
     background-color var(--dur-rapida) var(--ease-salida),
     border-color var(--dur-rapida) var(--ease-salida),
-    color var(--dur-rapida) var(--ease-salida);
-}
-
-.botonPlegar:hover {
-  border-color: rgba(255, 61, 139, 0.65);
-  background: rgba(255, 61, 139, 0.2);
-  color: #ffffff;
+    color var(--dur-rapida) var(--ease-salida),
+    transform var(--dur-rapida) var(--ease-resorte);
 }
 
 .botonPlegar:focus-visible {
-  outline: 2px solid var(--terciario);
+  outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
 
 .panel {
-  font-size: var(--texto-xs);
+  overflow: hidden;
   color: var(--tinta-suave);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cuentaLateral {
   margin-top: auto;
-  padding-top: var(--esp-4);
-  border-top: 1px solid var(--borde);
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--lavanda-fuerte) 35%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--lavanda) 42%, var(--hoja));
+}
+
+@media (max-width: 420px) {
+  .barraSuperior {
+    padding-inline: var(--esp-3);
+  }
+
+  .marcaSuperior .logo {
+    font-size: 1.2rem;
+  }
 }
 
 @media (min-width: 1024px) {
   .shell {
+    grid-template-columns: calc(var(--ancho-lateral) + 24px) minmax(0, 1fr);
     display: grid;
-    grid-template-columns: var(--ancho-lateral) minmax(0, 1fr);
-    transition: grid-template-columns var(--dur-media) var(--ease-salida);
+    transition: grid-template-columns var(--dur-media) var(--ease-resorte);
   }
 
   .lateral {
     position: sticky;
-    top: 0;
+    top: 16px;
     display: flex;
     flex-direction: column;
-    height: 100dvh;
-    padding: var(--esp-6) var(--esp-4) var(--esp-5);
+    height: calc(100dvh - 32px);
+    margin: 16px 0 16px 16px;
+    padding: var(--esp-5) var(--esp-4) var(--esp-4);
     overflow: hidden;
-    background: linear-gradient(180deg, #0F1B3D 0%, #0B1530 58%, #070D1F 100%);
-    color: #ffffff;
-  }
-
-  .lateral::before {
-    content: '';
-    position: absolute;
-    top: -8rem;
-    right: -8rem;
-    width: 19rem;
-    height: 19rem;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 61, 139, 0.42), transparent 68%);
-    pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--hoja) 70%, var(--borde));
+    border-radius: 32px;
+    background:
+      radial-gradient(circle at 110% -8%, color-mix(in srgb, var(--lavanda-fuerte) 55%, transparent), transparent 12rem),
+      radial-gradient(circle at -20% 108%, color-mix(in srgb, var(--menta-fuerte) 45%, transparent), transparent 11rem),
+      color-mix(in srgb, var(--hoja) 86%, transparent);
+    backdrop-filter: blur(20px);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--hoja) 80%, transparent) inset,
+      var(--sombra-tarjeta);
+    isolation: isolate;
   }
 
   .marca {
     position: relative;
+    z-index: 1;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: var(--esp-2);
-    padding: var(--esp-2) var(--esp-2) var(--esp-6) var(--esp-3);
+    padding: var(--esp-1) var(--esp-1) var(--esp-6);
   }
 
   .lateral .logo {
-    color: #ffffff;
-    font-size: 2.05rem;
+    font-size: 1.45rem;
   }
 
   .lateral .panel {
-    color: rgba(255, 255, 255, 0.64);
+    color: var(--tinta-suave);
     font-size: 0.68rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
   .navLateral {
     position: relative;
+    z-index: 1;
     flex: 1;
   }
 
   .lateral .lista {
-    gap: var(--esp-1);
+    gap: 6px;
   }
 
   .lateral .enlace {
-    position: relative;
-    min-height: 46px;
-    padding: 0 var(--esp-3);
-    border-left: 0;
-    color: rgba(255, 255, 255, 0.74);
-    font-weight: 500;
-  }
-
-  .lateral .enlace:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
-  }
-
-  .lateral .activo {
-    background: linear-gradient(90deg, rgba(255, 61, 139, 0.28), rgba(255, 61, 139, 0.07));
-    color: #ffffff;
-    font-weight: 700;
-    box-shadow: inset 3px 0 0 var(--terciario);
-  }
-
-  .lateral .activo svg {
-    color: var(--terciario);
-  }
-
-  .lateral .contador {
-    background: var(--terciario);
-    color: #0F1B3D;
+    min-height: 50px;
+    padding: 0 14px;
   }
 
   .cuentaLateral {
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: var(--esp-2);
-    padding-top: var(--esp-4);
-    border-top-color: rgba(255, 255, 255, 0.12);
+    gap: 2px;
   }
 
   .barraSuperior,
@@ -338,7 +385,8 @@
   }
 
   .contenido {
-    padding-block: var(--esp-8) var(--esp-10);
+    padding-block: var(--esp-6) var(--esp-12);
+    padding-inline: var(--esp-4) 0;
   }
 
   .lateral.plegada {
@@ -350,6 +398,10 @@
     justify-content: center;
     gap: var(--esp-3);
     padding: var(--esp-2) 0 var(--esp-5);
+  }
+
+  .lateral.plegada .marcaPrincipal {
+    justify-content: center;
   }
 
   .lateral.plegada .enlace {
@@ -371,25 +423,68 @@
 
   .lateral.plegada .contador {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 4px;
+    right: 4px;
     min-width: 18px;
     padding: 1px 4px;
     font-size: 0.625rem;
   }
 
-  .lateral.plegada .activo {
-    background: rgba(255, 61, 139, 0.22);
-    box-shadow: inset 0 0 0 1px rgba(255, 61, 139, 0.35);
-  }
-
   .lateral.plegada .cuentaLateral {
     align-items: center;
+    padding: 6px;
   }
 
   .cuentaLateral .temaPlegado {
     width: 42px;
     padding: 0;
     justify-content: center;
+  }
+}
+
+@media (min-width: 1440px) {
+  .contenido {
+    padding-inline: var(--esp-6) 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marcaPrincipal:hover .logoMarca {
+    transform: rotate(-6deg) scale(1.04);
+  }
+
+  .enlace:hover {
+    background: var(--cobalto-suave);
+    color: var(--tinta);
+    transform: translateX(2px);
+  }
+
+  .enlace:hover svg {
+    transform: scale(1.08) rotate(-4deg);
+  }
+
+  .activo:hover {
+    transform: none;
+  }
+
+  .botonPlegar:hover {
+    border-color: var(--borde);
+    background: var(--hoja);
+    color: var(--tinta);
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pagina,
+  .activo {
+    animation: none;
+  }
+
+  .marcaPrincipal:hover .logoMarca,
+  .enlace:hover,
+  .enlace:hover svg,
+  .botonPlegar:hover {
+    transform: none;
   }
 }

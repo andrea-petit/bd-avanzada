@@ -1,17 +1,45 @@
-.campoPassword { position: relative; }
-.campoPassword input { padding-right: 48px; }
+.campoPassword {
+  position: relative;
+}
+
+.campoPassword input {
+  padding-right: 52px;
+}
+
 .ver {
   position: absolute;
-  top: 28px;
+  top: 29px;
   right: 4px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 48px;
   border: 0;
-  border-radius: var(--radio-control);
+  border-radius: 50%;
   background: transparent;
   color: var(--tinta-suave);
   cursor: pointer;
+  transition:
+    background-color var(--dur-rapida) var(--ease-salida),
+    color var(--dur-rapida) var(--ease-salida);
 }
-.pie { font-size: var(--texto-sm); color: var(--tinta-suave); text-align: center; }
+
+.ver:hover {
+  background: var(--cobalto-suave);
+  color: var(--tinta);
+}
+
+.enviar {
+  width: 100%;
+  margin-top: var(--esp-2);
+}
+
+.pie {
+  font-size: var(--texto-sm);
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.pie a {
+  font-weight: 700;
+}

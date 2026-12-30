@@ -1,15 +1,64 @@
 .estado {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--esp-2);
   padding: var(--esp-10) var(--esp-6);
-  border: 1px dashed var(--borde-fuerte);
-  border-radius: var(--radio-panel);
-  background: var(--hoja);
+  border: 1px solid color-mix(in srgb, var(--hoja) 70%, var(--borde));
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--lavanda) 60%, transparent), transparent 16rem),
+    color-mix(in srgb, var(--hoja) 86%, transparent);
+  box-shadow: var(--sombra-tarjeta);
+  backdrop-filter: blur(10px);
   text-align: center;
+  overflow: hidden;
+  animation: aparecerEstado var(--dur-entrada) var(--ease-resorte) backwards;
 }
-.icono { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--esp-2); border-radius: var(--radio-pildora); background: var(--hoja-hundida); color: var(--tinta-suave); }
-.titulo { font-family: var(--fuente-display); font-weight: 400; font-size: var(--display-sm); line-height: 1.1; max-width: 24ch; }
-.texto { max-width: 46ch; color: var(--tinta-suave); }
-.accion { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); margin-top: var(--esp-3); }
+
+@keyframes aparecerEstado {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-bottom: var(--esp-2);
+  border-radius: 50%;
+  background: var(--hoja);
+  color: var(--tinta);
+  box-shadow: 0 14px 26px -18px rgba(48, 36, 86, 0.5);
+}
+
+.titulo {
+  font-family: var(--fuente-display);
+  font-weight: 800;
+  font-size: var(--display-sm);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  max-width: 24ch;
+}
+
+.texto {
+  max-width: 46ch;
+  color: var(--tinta-suave);
+}
+
+.accion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--esp-2);
+  margin-top: var(--esp-3);
+}

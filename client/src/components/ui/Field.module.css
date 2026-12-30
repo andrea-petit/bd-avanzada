@@ -1,30 +1,123 @@
-.campo { display: flex; flex-direction: column; gap: var(--esp-2); min-width: 0; }
-.etiqueta { font-size: var(--texto-sm); font-weight: 600; color: var(--tinta); }
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.etiqueta {
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  color: var(--tinta);
+}
 
 .control {
   width: 100%;
-  min-height: 44px;
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--borde-fuerte);
-  border-radius: var(--radio-control);
-  background: var(--hoja);
+  min-height: 48px;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--borde-fuerte) 78%, transparent);
+  border-radius: 16px;
+  background: var(--hoja-hundida);
   color: var(--tinta);
-  transition: border-color var(--dur-instantanea) var(--ease-salida);
+  transition:
+    border-color var(--dur-rapida) var(--ease-salida),
+    box-shadow var(--dur-rapida) var(--ease-salida),
+    background-color var(--dur-rapida) var(--ease-salida);
 }
 
-.control::placeholder { color: var(--tinta-tenue); }
-.control:hover:not(:disabled) { border-color: var(--tinta-suave); }
-.control:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; border-color: var(--cobalto); }
-.control:disabled { background: var(--hoja-hundida); color: var(--tinta-tenue); cursor: not-allowed; }
-.controlError { border-color: var(--peligro); }
+.control::placeholder {
+  color: var(--tinta-tenue);
+}
 
-textarea.control { min-height: 96px; line-height: var(--interlinea-normal); resize: vertical; }
-select.control { appearance: none; padding-right: var(--esp-8); }
+@media (hover: hover) and (pointer: fine) {
+  .control:hover:not(:disabled) {
+    border-color: var(--lavanda-fuerte);
+  }
+}
 
-.ayuda { font-size: var(--texto-sm); color: var(--tinta-suave); }
-.error { font-size: var(--texto-sm); font-weight: 500; color: var(--peligro); }
+.control:focus-visible {
+  outline: none;
+  border-color: var(--foco);
+  background: var(--hoja);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--foco) 20%, transparent);
+}
 
-.envolturaSelect { position: relative; display: block; }
+.control:disabled {
+  background: color-mix(in srgb, var(--hoja-hundida) 70%, var(--borde));
+  color: var(--tinta-tenue);
+  cursor: not-allowed;
+}
+
+.controlError {
+  border-color: var(--peligro);
+  animation: sacudir 420ms var(--ease-salida) both;
+}
+
+@keyframes sacudir {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-5px);
+  }
+
+  40% {
+    transform: translateX(4px);
+  }
+
+  60% {
+    transform: translateX(-3px);
+  }
+
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+textarea.control {
+  min-height: 104px;
+  line-height: var(--interlinea-normal);
+  resize: vertical;
+}
+
+select.control {
+  appearance: none;
+  padding-right: var(--esp-8);
+}
+
+.ayuda {
+  font-size: var(--texto-sm);
+  color: var(--tinta-suave);
+}
+
+.error {
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  color: var(--peligro);
+  animation: aparecerError 260ms var(--ease-salida) both;
+}
+
+@keyframes aparecerError {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controlError,
+  .error {
+    animation: none;
+  }
+}
+
+.envolturaSelect {
+  position: relative;
+  display: block;
+}
+
 .flechaSelect {
   position: absolute;
   top: 50%;
@@ -34,8 +127,34 @@ select.control { appearance: none; padding-right: var(--esp-8); }
   pointer-events: none;
 }
 
-.opcion { display: flex; align-items: flex-start; gap: var(--esp-3); min-height: 44px; padding: var(--esp-2) 0; cursor: pointer; }
-.casilla { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--cobalto); flex: none; }
-.opcionTexto { display: flex; flex-direction: column; gap: 2px; }
-.opcionTitulo { font-size: var(--texto-md); }
-.opcionDescripcion { font-size: var(--texto-sm); color: var(--tinta-suave); }
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  min-height: 44px;
+  padding: var(--esp-2) 0;
+  cursor: pointer;
+}
+
+.casilla {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--cobalto);
+  flex: none;
+}
+
+.opcionTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opcionTitulo {
+  font-size: var(--texto-md);
+}
+
+.opcionDescripcion {
+  font-size: var(--texto-sm);
+  color: var(--tinta-suave);
+}

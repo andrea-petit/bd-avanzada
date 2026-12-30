@@ -1,5 +1,21 @@
-.formulario { display: grid; gap: var(--esp-2); padding: var(--esp-3); border: 1px solid var(--borde-fuerte); border-radius: var(--radio-panel); background: var(--hoja); transition: border-color var(--dur-instantanea) var(--ease-salida); }
-.formulario:focus-within { border-color: var(--cobalto); box-shadow: 0 0 0 1px var(--cobalto); }
+.formulario {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 24px;
+  background: var(--hoja);
+  box-shadow: 0 14px 30px -26px rgba(48, 36, 86, 0.45);
+  transition:
+    border-color var(--dur-rapida) var(--ease-salida),
+    box-shadow var(--dur-rapida) var(--ease-salida);
+}
+
+.formulario:focus-within {
+  border-color: var(--foco);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--foco) 18%, transparent);
+}
+
 .area { width: 100%; min-height: 24px; max-height: 160px; padding: 0; border: 0; outline: none; background: transparent; line-height: 1.5; resize: none; field-sizing: content; }
 .area:disabled { color: var(--tinta-tenue); cursor: not-allowed; }
 @supports not (field-sizing: content) { .area { min-height: 48px; } }

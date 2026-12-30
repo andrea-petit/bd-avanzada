@@ -16,8 +16,16 @@
     "build": "npm run build -w client",
     "test": "node --test",
     "test:client": "npm run test -w client",
+    "verify:e2e": "playwright test --project=chromium",
+    "verify:e2e:ui": "playwright test --project=chromium --ui",
+    "verify:e2e:live": "playwright test --project=live",
+    "verify:install": "playwright install chromium",
+    "verify": "npm test && npm run test:client && npm run build && npm run verify:e2e",
     "db:migrate": "node server/scripts/migrate.js",
     "db:seed": "node server/scripts/seed-admin.js",
     "db:seed:demo": "node db/seed/demo.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
   }
 }

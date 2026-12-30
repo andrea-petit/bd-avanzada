@@ -11,9 +11,32 @@
   flex-direction: column;
   gap: var(--esp-2);
   padding: var(--esp-5);
-  border: 1px solid var(--borde);
+  border: 1px solid color-mix(in srgb, var(--hoja) 70%, var(--borde));
   border-radius: var(--radio-panel);
-  background: var(--hoja);
+  background: color-mix(in srgb, var(--hoja) 84%, transparent);
+  box-shadow: var(--sombra-tarjeta);
+  backdrop-filter: blur(10px);
+  animation: aparecerBloque var(--dur-entrada) var(--ease-resorte) backwards;
+}
+
+.bloque:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.bloque:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+@keyframes aparecerBloque {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .etiqueta {
@@ -27,25 +50,32 @@
 .cifra {
   font-family: var(--fuente-display);
   font-size: var(--display-md);
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.05em;
 }
 
 .cifraGrande {
   font-family: var(--fuente-display);
   font-size: var(--display-lg);
+  font-weight: 800;
   line-height: 1;
+  letter-spacing: -0.055em;
 }
 
 .cifraTexto {
   font-family: var(--fuente-display);
   font-size: var(--display-sm);
+  font-weight: 800;
   line-height: 1.05;
+  letter-spacing: -0.04em;
 }
 
 .cifraEscala {
   font-family: var(--fuente-ui);
   font-size: var(--texto-lg);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--tinta-suave);
 }
 
@@ -55,7 +85,7 @@
 }
 
 .enlaceBloque {
-  font-weight: 600;
+  font-weight: 700;
   font-size: var(--texto-sm);
 }
 
@@ -79,6 +109,12 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--esp-3);
+  padding: var(--esp-4);
+  border: 1px solid color-mix(in srgb, var(--hoja) 70%, var(--borde));
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--hoja) 68%, transparent);
+  box-shadow: 0 14px 30px -26px rgba(48, 36, 86, 0.45);
+  backdrop-filter: blur(10px);
 }
 
 .barraCrece {
@@ -86,10 +122,13 @@
 }
 
 .tarjeta {
-  padding: var(--esp-5);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-panel);
-  background: var(--hoja);
+  padding: clamp(1.25rem, 2.6vw, 1.85rem);
+  border: 1px solid color-mix(in srgb, var(--hoja) 70%, var(--borde));
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--hoja) 88%, transparent);
+  box-shadow: var(--sombra-tarjeta);
+  backdrop-filter: blur(10px);
+  animation: aparecerBloque var(--dur-entrada) var(--ease-resorte) backwards;
 }
 
 .tablaAcciones {
@@ -162,6 +201,42 @@
   gap: var(--esp-4);
 }
 
+.listaTarjetas > * {
+  animation: aparecerBloque var(--dur-entrada) var(--ease-resorte) backwards;
+}
+
+.listaTarjetas > *:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.listaTarjetas > *:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.listaTarjetas > *:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+.listaTarjetas > *:nth-child(5) {
+  animation-delay: 280ms;
+}
+
+.listaTarjetas > *:nth-child(6) {
+  animation-delay: 350ms;
+}
+
+.listaTarjetas > *:nth-child(3n + 1) {
+  --tono-tarjeta: color-mix(in srgb, var(--menta) 46%, var(--hoja));
+}
+
+.listaTarjetas > *:nth-child(3n + 2) {
+  --tono-tarjeta: color-mix(in srgb, var(--lavanda) 46%, var(--hoja));
+}
+
+.listaTarjetas > *:nth-child(3n + 3) {
+  --tono-tarjeta: color-mix(in srgb, var(--mantequilla) 42%, var(--hoja));
+}
+
 .dl {
   display: grid;
   gap: var(--esp-3);
@@ -184,7 +259,7 @@
 
 .dl dd {
   font-size: var(--texto-lg);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .campoPassword {
@@ -192,22 +267,30 @@
 }
 
 .campoPassword input {
-  padding-right: 48px;
+  padding-right: 52px;
 }
 
 .botonVer {
   position: absolute;
-  top: 28px;
+  top: 29px;
   right: 4px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 48px;
   border: 0;
-  border-radius: var(--radio-control);
+  border-radius: 50%;
   background: transparent;
   color: var(--tinta-suave);
   cursor: pointer;
+  transition:
+    background-color var(--dur-rapida) var(--ease-salida),
+    color var(--dur-rapida) var(--ease-salida);
+}
+
+.botonVer:hover {
+  background: var(--cobalto-suave);
+  color: var(--tinta);
 }
 
 .casilla {
@@ -218,17 +301,36 @@
 }
 
 .hero {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--esp-5);
-  padding: var(--esp-6);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-panel);
-  background: var(--hoja);
+  padding: clamp(1.5rem, 3.2vw, 2.5rem);
+  border: 1px solid color-mix(in srgb, var(--hoja) 65%, transparent);
+  border-radius: 34px;
+  background: var(--hero-fondo);
+  box-shadow: var(--sombra-hero);
+  overflow: hidden;
+  isolation: isolate;
+  animation: aparecerBloque var(--dur-entrada) var(--ease-resorte) backwards;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -7rem;
+  right: -5rem;
+  z-index: -1;
+  width: 20rem;
+  height: 20rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--hero-brillo), transparent 68%);
+  pointer-events: none;
 }
 
 .heroDatos {
+  position: relative;
   display: flex;
   flex: 1 1 240px;
   flex-direction: column;
@@ -258,6 +360,8 @@
 
 .seccionTitulo {
   font-size: var(--texto-xl);
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
 
 .listaSimple {

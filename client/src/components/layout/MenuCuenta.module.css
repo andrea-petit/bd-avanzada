@@ -6,44 +6,80 @@
   min-height: 48px;
   padding: var(--esp-2);
   border: 0;
-  border-radius: var(--radio-control);
+  border-radius: 16px;
   background: transparent;
   color: var(--tinta);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-instantanea) var(--ease-salida);
+  transition: background-color var(--dur-rapida) var(--ease-salida), transform var(--dur-rapida) var(--ease-resorte);
 }
-.boton:hover { background: var(--hoja-hundida); }
-.botonLateral { color: #ffffff; }
-.botonLateral:hover { background: rgba(255, 255, 255, 0.08); }
-.botonLateral .avatar { background: var(--terciario); color: #0F1B3D; }
-.botonLateral .rol { color: rgba(255, 255, 255, 0.62); }
+
+.boton:active {
+  transform: scale(0.98);
+}
+
+.botonLateral {
+  color: var(--tinta);
+}
+
+.botonLateral .avatar {
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.botonLateral .rol {
+  color: var(--tinta-suave);
+}
+
 .avatar {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radio-pildora);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
   background: var(--tinta);
-  color: #fff;
+  color: var(--papel);
+  font-size: var(--texto-sm);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  flex: none;
+  transition: transform var(--dur-media) var(--ease-resorte);
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--texto-sm);
   font-weight: 700;
-  flex: none;
 }
-.datos { display: flex; flex-direction: column; min-width: 0; }
-.nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--texto-sm); font-weight: 600; }
-.rol { font-size: var(--texto-xs); color: var(--tinta-suave); }
-.compacto { width: auto; min-height: 44px; padding: var(--esp-1); }
+
+.rol {
+  font-size: var(--texto-xs);
+  color: var(--tinta-suave);
+}
+
+.compacto {
+  width: auto;
+  min-height: 44px;
+  padding: 0;
+}
 
 .menu {
   position: fixed;
   inset: auto;
   margin: 0;
   padding: var(--esp-2);
-  min-width: 200px;
-  max-width: 260px;
+  min-width: 220px;
+  max-width: 270px;
   border: 1px solid var(--borde);
-  border-radius: var(--radio-control);
+  border-radius: 20px;
   background: var(--hoja);
   color: var(--tinta);
   box-shadow: var(--sombra-flotante);
@@ -56,15 +92,34 @@
     overlay var(--dur-rapida) allow-discrete,
     display var(--dur-rapida) allow-discrete;
 }
+
 @starting-style {
   .menu:popover-open {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-6px) scale(0.96);
   }
 }
-.menuCuenta { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--borde); margin-bottom: var(--esp-1); }
-.menuNombre { font-weight: 600; font-size: var(--texto-sm); }
-.menuCorreo { font-size: var(--texto-xs); color: var(--tinta-suave); overflow-wrap: anywhere; }
+
+.menuCuenta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--esp-2) var(--esp-3);
+  border-bottom: 1px solid var(--borde);
+  margin-bottom: var(--esp-1);
+}
+
+.menuNombre {
+  font-weight: 700;
+  font-size: var(--texto-sm);
+}
+
+.menuCorreo {
+  font-size: var(--texto-xs);
+  color: var(--tinta-suave);
+  overflow-wrap: anywhere;
+}
+
 .salir {
   display: flex;
   align-items: center;
@@ -73,11 +128,36 @@
   min-height: 44px;
   padding: 0 var(--esp-3);
   border: 0;
-  border-radius: var(--radio-control);
+  border-radius: 13px;
   background: transparent;
   color: var(--peligro);
-  font-weight: 600;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--dur-rapida) var(--ease-salida);
 }
-.salir:hover { background: var(--peligro-bg); }
+
+.salir:hover {
+  background: var(--peligro-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover {
+    background: var(--cobalto-suave);
+  }
+
+  .botonLateral:hover {
+    background: var(--hoja);
+    box-shadow: 0 8px 18px -14px rgba(48, 36, 86, 0.4);
+  }
+
+  .boton:hover .avatar {
+    transform: rotate(-5deg) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton:hover .avatar {
+    transform: none;
+  }
+}

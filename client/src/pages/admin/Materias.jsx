@@ -318,7 +318,6 @@ export function Materias() {
         <>
           <section className={dash.hero} aria-labelledby="titulo-panel">
             <div className={dash.heroContenido}>
-              <p className={dash.heroSaludo}>Panel de administración</p>
               <h1 id="titulo-panel" className={dash.heroTitulo} tabIndex={-1}>
                 Hola, {nombre}
               </h1>

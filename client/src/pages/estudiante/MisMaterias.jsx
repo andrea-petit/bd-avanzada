@@ -113,13 +113,17 @@ export function MisMaterias() {
   const resaltarId = materiaMasBaja ? materiaMasBaja.id : null;
   const resaltarTutorias = !materiaMasBaja && tutoriasAbiertas > 0;
   const periodo = materias[0]?.periodo;
+  const escala = Number(materias[0]?.escala_maxima) || 20;
+  const progresoAnillo =
+    promedioGeneral != null
+      ? Math.min(100, Math.max(0, (Number(promedioGeneral) / escala) * 100))
+      : 0;
   const nombre = usuario?.nombre?.split(/\s+/)[0] || 'estudiante';
 
   return (
     <div className="pila pila--holgada">
       <section className={dash.hero} aria-labelledby="titulo-panel">
         <div className={dash.heroContenido}>
-          <p className={dash.heroSaludo}>Panel del estudiante</p>
           <h1 id="titulo-panel" className={dash.heroTitulo} tabIndex={-1}>
             Hola, {nombre}
           </h1>
@@ -140,7 +144,18 @@ export function MisMaterias() {
         </div>
 
         <div className={dash.heroVisual} aria-hidden="true">
-          <div className={dash.aro}>
+          <div className={`${dash.aro} ${dash.aroProgreso}`}>
+            <svg className={dash.aroSvg} viewBox="0 0 120 120" focusable="false">
+              <circle className={dash.aroPista} cx="60" cy="60" r="52" pathLength="100" />
+              <circle
+                className={dash.aroArco}
+                cx="60"
+                cy="60"
+                r="52"
+                pathLength="100"
+                style={{ strokeDashoffset: Math.round((100 - progresoAnillo) * 10) / 10 }}
+              />
+            </svg>
             <div className={dash.aroInterior}>
               <span className={dash.aroCifra}>
                 {promedioGeneral != null ? formatearNota(promedioGeneral) : '—'}

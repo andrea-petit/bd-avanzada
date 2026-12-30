@@ -8,6 +8,7 @@
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(56px + var(--esp-4));
   scroll-padding-bottom: calc(64px + var(--esp-8));
+  background: var(--papel);
 }
 
 @media (min-width: 1024px) {
@@ -20,14 +21,15 @@
   margin: 0;
   min-height: 100dvh;
   background:
-    radial-gradient(circle at 12% -8%, var(--fondo-brillo-1), transparent 34rem),
-    radial-gradient(circle at 96% 4%, var(--fondo-brillo-2), transparent 30rem),
+    radial-gradient(circle at 8% -10%, var(--fondo-brillo-1), transparent 36rem),
+    radial-gradient(circle at 98% 2%, var(--fondo-brillo-2), transparent 32rem),
+    radial-gradient(circle at 50% 110%, var(--fondo-brillo-1), transparent 38rem),
     var(--papel);
   background-attachment: fixed;
   color: var(--tinta);
   font-family: var(--fuente-ui);
   font-size: var(--texto-md);
-  font-weight: 400;
+  font-weight: 500;
   line-height: var(--interlinea-normal);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -65,17 +67,17 @@
 
 :where(h1, .display) {
   font-family: var(--fuente-display);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: 0.005em;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
 :where(h2, h3, h4) {
   font-family: var(--fuente-subtitulo);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
@@ -86,6 +88,11 @@
 :where(:focus-visible) {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--lavanda-fuerte);
+  color: var(--tinta);
 }
 
 .solo-lectores {
@@ -106,10 +113,10 @@
   left: var(--esp-3);
   z-index: calc(var(--z-toast) + 1);
   padding: var(--esp-3) var(--esp-4);
-  border-radius: var(--radio-control);
+  border-radius: var(--radio-pildora);
   background: var(--tinta);
-  color: #fff;
-  font-weight: 600;
+  color: var(--hoja);
+  font-weight: 700;
   text-decoration: none;
   transform: translateY(-200%);
   transition: transform var(--dur-rapida) var(--ease-salida);
@@ -117,7 +124,7 @@
 
 .saltar-contenido:focus-visible {
   transform: translateY(0);
-  color: #fff;
+  color: var(--hoja);
 }
 
 /* Marcador: trazo detrás de un solo dato por pantalla */
@@ -170,6 +177,7 @@
     --dur-rapida: 0.01ms;
     --dur-media: 0.01ms;
     --dur-lenta: 0.01ms;
+    --dur-entrada: 0.01ms;
     --dur-marcador: 0.01ms;
   }
 

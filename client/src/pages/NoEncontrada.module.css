@@ -4,7 +4,8 @@
   min-height: 100dvh;
   padding-block: var(--esp-12);
   background:
-    linear-gradient(to bottom, transparent 0, transparent calc(var(--esp-8) - 1px), var(--borde) calc(var(--esp-8) - 1px), var(--borde) var(--esp-8)),
+    radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--lavanda-fuerte) 55%, transparent), transparent 22rem),
+    radial-gradient(circle at 82% 84%, color-mix(in srgb, var(--menta-fuerte) 50%, transparent), transparent 22rem),
     var(--papel);
 }
 
@@ -19,14 +20,28 @@
 
 .cifra {
   font-family: var(--fuente-display);
-  font-size: clamp(5rem, 18vw, 9rem);
+  font-size: clamp(5.5rem, 19vw, 10rem);
+  font-weight: 800;
   line-height: 0.9;
-  color: var(--cobalto);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.07em;
+  color: var(--tinta);
+  text-shadow: 0 18px 0 color-mix(in srgb, var(--lavanda-fuerte) 65%, transparent);
+  animation: flotarCifra 4s var(--ease-entrada) infinite alternate;
+}
+
+@keyframes flotarCifra {
+  from {
+    transform: translateY(0) rotate(-1deg);
+  }
+
+  to {
+    transform: translateY(-8px) rotate(1deg);
+  }
 }
 
 .titulo {
   font-size: var(--display-sm);
+  font-weight: 800;
 }
 
 .texto {
@@ -37,22 +52,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: var(--esp-2) var(--esp-5);
-  border-radius: var(--radio-control);
-  background: var(--extra);
-  color: #fff;
-  font-weight: 600;
+  min-height: 48px;
+  padding: 0 var(--esp-6);
+  border-radius: var(--radio-pildora);
+  background: var(--boton-primario-fondo);
+  color: var(--boton-primario-texto);
+  font-weight: 700;
   text-decoration: none;
-  transition: background var(--dur-rapida) var(--ease-salida);
+  box-shadow: 0 16px 28px -16px rgba(23, 26, 43, 0.7);
+  transition:
+    transform var(--dur-rapida) var(--ease-resorte),
+    background-color var(--dur-rapida) var(--ease-salida);
 }
 
 .enlace:hover {
-  background: var(--extra-hover);
-  color: #fff;
-}
-
-.enlace:focus-visible {
-  outline: 2px solid var(--foco);
-  outline-offset: 2px;
+  background: var(--boton-primario-hover);
+  color: var(--boton-primario-texto);
+  transform: translateY(-2px);
 }

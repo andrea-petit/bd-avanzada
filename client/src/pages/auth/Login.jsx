@@ -101,7 +101,7 @@ export function Login() {
             {verPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
           </button>
         </div>
-        <Button type="submit" tamano="lg" cargando={cargando} iconoIzquierda={LogIn}>
+        <Button type="submit" tamano="lg" cargando={cargando} iconoIzquierda={LogIn} className={styles.enviar}>
           Iniciar sesión
         </Button>
       </form>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { Badge } from '../ui/Badge.jsx';
 import { ProgressBar } from '../ui/ProgressBar.jsx';
 import { formatearNota } from '../../services/formato.js';
@@ -12,17 +13,21 @@ export function TarjetaMateria({ materia, a, rol, resumen = null, resaltar = fal
   return (
     <article className={[styles.tarjeta, enRiesgo ? styles.riesgo : ''].filter(Boolean).join(' ')}>
       <header className={styles.cabecera}>
-        <div>
-          <p className={styles.codigo}>{materia.codigo}</p>
-          <h2 className={styles.titulo}>
-            <Link to={a} className={styles.enlace}>{materia.nombre}</Link>
-          </h2>
-        </div>
+        <span className={styles.icono} aria-hidden="true">
+          <BookOpen size={20} strokeWidth={2.3} />
+        </span>
         {esEstudiante && promedio != null && (
           <Badge tono={enRiesgo ? 'peligro' : 'ok'}>{enRiesgo ? 'En riesgo' : 'Aprobada'}</Badge>
         )}
       </header>
-      <p className={styles.periodo}>Periodo {materia.periodo}</p>
+
+      <div className={styles.titulos}>
+        <p className={styles.codigo}>{materia.codigo}</p>
+        <h2 className={styles.titulo}>
+          <Link to={a} className={styles.enlace}>{materia.nombre}</Link>
+        </h2>
+        <p className={styles.periodo}>Periodo {materia.periodo}</p>
+      </div>
 
       {esEstudiante ? (
         promedio == null ? (
@@ -61,9 +66,14 @@ export function TarjetaMateria({ materia, a, rol, resumen = null, resaltar = fal
         </dl>
       )}
 
-      <p className={styles.accion} aria-hidden="true">
-        {esEstudiante ? 'Ver notas por corte' : 'Gestionar materia'}
-      </p>
+      <footer className={styles.pie}>
+        <p className={styles.accion} aria-hidden="true">
+          {esEstudiante ? 'Ver notas por corte' : 'Gestionar materia'}
+        </p>
+        <span className={styles.flecha} aria-hidden="true">
+          <ArrowRight size={18} strokeWidth={2.4} />
+        </span>
+      </footer>
     </article>
   );
 }

@@ -120,7 +120,7 @@ export function ActivarCuenta() {
             error={errores.repetir}
           />
         </div>
-        <Button type="submit" tamano="lg" cargando={cargando} iconoIzquierda={KeyRound}>
+        <Button type="submit" tamano="lg" cargando={cargando} iconoIzquierda={KeyRound} className={styles.enviar}>
           Activar cuenta
         </Button>
       </form>

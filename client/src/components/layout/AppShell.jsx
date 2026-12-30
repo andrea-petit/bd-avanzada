@@ -33,9 +33,9 @@ const NAVEGACION = {
 };
 
 const PANEL = {
-  profesor: 'Panel del profesor',
-  estudiante: 'Panel del estudiante',
-  admin: 'Panel de administración',
+  profesor: 'Profesor',
+  estudiante: 'Estudiante',
+  admin: 'Administración',
 };
 
 const CONTEXTO_PREDETERMINADO = {
@@ -146,17 +146,19 @@ export function AppShell() {
 
       <aside className={[styles.lateral, plegada ? styles.plegada : ''].filter(Boolean).join(' ')}>
         <div className={styles.marca}>
-          {plegada ? (
-            <span className={styles.logoMono}>
-              <span aria-hidden="true">T</span>
-              <span className="solo-lectores">Tutorías</span>
+          <div className={styles.marcaPrincipal}>
+            <span className={styles.logoMarca} aria-hidden="true">
+              <BookOpen size={20} strokeWidth={2.4} />
             </span>
-          ) : (
-            <div className={styles.marcaTexto}>
-              <span className={styles.logo}>Tutorías</span>
-              <span className={styles.panel}>{PANEL[usuario.rol]}</span>
-            </div>
-          )}
+            {plegada ? (
+              <span className="solo-lectores">Tutorías</span>
+            ) : (
+              <div className={styles.marcaTexto}>
+                <span className={styles.logo}>Tutorías</span>
+                <span className={styles.panel}>{PANEL[usuario.rol]}</span>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             className={styles.botonPlegar}
@@ -186,7 +188,12 @@ export function AppShell() {
       </aside>
 
       <header className={styles.barraSuperior}>
-        <span className={styles.logo}>Tutorías</span>
+        <div className={styles.marcaSuperior}>
+          <span className={styles.logoMarca} aria-hidden="true">
+            <BookOpen size={18} strokeWidth={2.4} />
+          </span>
+          <span className={styles.logo}>Tutorías</span>
+        </div>
         <div className={styles.barraAcciones}>
           <BotonTema variante="superficie" />
           <MenuCuenta compacto />
@@ -195,7 +202,9 @@ export function AppShell() {
 
       <main id="contenido-principal" className={styles.contenido} tabIndex={-1}>
         <div className="contenedor">
-          <Outlet context={{ contadores, refrescarContadores }} />
+          <div key={ubicacion.pathname} className={styles.pagina}>
+            <Outlet context={{ contadores, refrescarContadores }} />
+          </div>
         </div>
       </main>
 

@@ -33,7 +33,7 @@ export function TemaProvider({ children }) {
     else delete raiz.dataset.tema;
     raiz.style.colorScheme = tema === 'oscuro' ? 'dark' : 'light';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', tema === 'oscuro' ? '#070D1F' : '#0F1B3D');
+    if (meta) meta.setAttribute('content', tema === 'oscuro' ? '#121126' : '#EDE8F5');
     try {
       localStorage.setItem(CLAVE, tema);
     } catch {

@@ -1,17 +1,70 @@
 .marco {
   overflow-x: auto;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-control);
-  background: var(--hoja);
+  border: 1px solid color-mix(in srgb, var(--hoja) 70%, var(--borde));
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--hoja) 90%, transparent);
+  box-shadow: var(--sombra-tarjeta);
+  backdrop-filter: blur(10px);
   overscroll-behavior-x: contain;
+  animation: aparecerTabla var(--dur-entrada) var(--ease-resorte) backwards;
 }
-.marco:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
-.tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+
+@keyframes aparecerTabla {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.marco:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
 .tabla th,
-.tabla td { padding: var(--esp-3) var(--esp-4); border-bottom: 1px solid var(--borde); text-align: left; vertical-align: middle; }
-.tabla th { background: var(--hoja-hundida); color: var(--tinta-suave); font-size: var(--texto-sm); font-weight: 600; white-space: nowrap; }
-.tabla tbody tr:last-child td { border-bottom: 0; }
-.derecha { text-align: right; }
+.tabla td {
+  padding: 15px var(--esp-4);
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabla th {
+  background: color-mix(in srgb, var(--lavanda) 42%, var(--hoja));
+  color: var(--tinta-suave);
+  font-size: var(--texto-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tabla tbody tr {
+  transition: background-color var(--dur-rapida) var(--ease-salida);
+}
+
+.tabla tbody tr:hover {
+  background: color-mix(in srgb, var(--cobalto-suave) 55%, transparent);
+}
+
+.tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.derecha {
+  text-align: right;
+}
 
 @media (max-width: 767px) {
   .primera {

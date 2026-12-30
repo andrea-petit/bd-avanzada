@@ -7,28 +7,24 @@
   height: 42px;
   padding: 0;
   flex: none;
-  border: 1px solid var(--borde);
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--hoja) 70%, var(--borde));
+  border-radius: 50%;
   background: var(--hoja);
   color: var(--tinta);
   font-size: var(--texto-sm);
   font-weight: 700;
+  box-shadow: 0 8px 18px -12px rgba(48, 36, 86, 0.45);
   cursor: pointer;
   transition:
     background-color var(--dur-rapida) var(--ease-salida),
     border-color var(--dur-rapida) var(--ease-salida),
     color var(--dur-rapida) var(--ease-salida),
-    transform var(--dur-instantanea) var(--ease-salida);
-}
-
-.boton:hover {
-  border-color: var(--terciario);
-  color: var(--terciario-texto);
-  transform: translateY(-1px);
+    transform var(--dur-rapida) var(--ease-resorte),
+    box-shadow var(--dur-rapida) var(--ease-salida);
 }
 
 .boton:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.96);
 }
 
 .conTexto {
@@ -41,35 +37,56 @@
 }
 
 .sobreOscuro {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  backdrop-filter: blur(8px);
-}
-
-.sobreOscuro:hover {
-  border-color: var(--terciario);
-  background: rgba(255, 61, 139, 0.24);
-  color: #ffffff;
+  border-color: color-mix(in srgb, var(--hoja) 55%, transparent);
+  background: color-mix(in srgb, var(--hoja) 82%, transparent);
+  color: var(--tinta);
+  backdrop-filter: blur(10px);
 }
 
 .lateral {
   width: 100%;
+  height: 44px;
   justify-content: flex-start;
   padding: 0 var(--esp-3);
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-}
-
-.lateral:hover {
-  border-color: rgba(255, 61, 139, 0.7);
-  background: rgba(255, 61, 139, 0.18);
-  color: #ffffff;
+  border-color: transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--tinta);
+  box-shadow: none;
 }
 
 @media (pointer: coarse) {
   .boton {
     min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover {
+    border-color: var(--lavanda-fuerte);
+    background: var(--lavanda);
+    color: var(--tinta);
+    transform: translateY(-2px) rotate(-4deg);
+    box-shadow: 0 12px 22px -12px rgba(48, 36, 86, 0.5);
+  }
+
+  .sobreOscuro:hover {
+    border-color: var(--lavanda-fuerte);
+    background: var(--lavanda);
+    color: var(--tinta);
+  }
+
+  .lateral:hover {
+    border-color: transparent;
+    background: var(--hoja);
+    color: var(--tinta);
+    transform: none;
+    box-shadow: 0 8px 18px -14px rgba(48, 36, 86, 0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton:hover {
+    transform: none;
   }
 }

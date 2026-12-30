@@ -1,9 +1,85 @@
-.encabezado { display: flex; flex-direction: column; gap: var(--esp-3); }
-.fila { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--esp-4); }
-.titulos { min-width: 0; }
-.titulo { font-size: var(--display-md); }
-.titulo:focus { outline: none; }
-.descripcion { margin-top: var(--esp-2); max-width: var(--ancho-lectura); color: var(--tinta-suave); font-size: var(--texto-lg); }
-.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
-.volver { display: inline-flex; align-items: center; gap: var(--esp-1); align-self: flex-start; min-height: 44px; font-weight: 500; text-decoration: none; }
-@media (min-width: 1024px) { .volver { display: none; } }
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  animation: aparecerEncabezado var(--dur-entrada) var(--ease-resorte) backwards;
+}
+
+@keyframes aparecerEncabezado {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+
+.titulos {
+  min-width: 0;
+}
+
+.titulo {
+  font-size: var(--display-md);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.titulo:focus {
+  outline: none;
+}
+
+.descripcion {
+  margin-top: var(--esp-2);
+  max-width: var(--ancho-lectura);
+  color: var(--tinta-suave);
+  font-size: var(--texto-lg);
+  font-weight: 500;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 0.9rem 0 0.6rem;
+  border-radius: var(--radio-pildora);
+  background: color-mix(in srgb, var(--hoja) 70%, transparent);
+  color: var(--tinta);
+  font-weight: 700;
+  font-size: var(--texto-sm);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-rapida) var(--ease-salida),
+    transform var(--dur-rapida) var(--ease-resorte);
+}
+
+.volver:hover {
+  background: var(--hoja);
+  color: var(--tinta);
+  transform: translateX(-2px);
+}
+
+@media (min-width: 1024px) {
+  .volver {
+    display: none;
+  }
+}

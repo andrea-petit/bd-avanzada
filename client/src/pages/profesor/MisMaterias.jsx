@@ -82,7 +82,6 @@ export function MisMaterias() {
     <div className="pila pila--holgada">
       <section className={dash.hero} aria-labelledby="titulo-panel">
         <div className={dash.heroContenido}>
-          <p className={dash.heroSaludo}>Panel del profesor</p>
           <h1 id="titulo-panel" className={dash.heroTitulo} tabIndex={-1}>
             Hola, {nombre}
           </h1>

@@ -11,8 +11,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource/anton": "^5.3.1",
-    "@fontsource/roboto": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

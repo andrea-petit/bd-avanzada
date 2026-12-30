@@ -171,8 +171,18 @@ Estado actual: **181 tests en 20 suites en verde**.
 
 Documentación de QA:
 
+- [Playbook de verificación (Verify-Agent + Playwright)](PLAYBOOK_VERIFICACION.md)
 - [Escenario E2E obligatorio (10 pasos)](docs/E2E_ESCENARIO.md)
 - [Checklist de seguridad](docs/CHECKLIST_SEGURIDAD.md)
+
+Verificación E2E (Playwright, sin base de datos real; usa un mock en memoria):
+
+```bash
+npm run verify:install   # una vez por máquina
+npm run verify:e2e       # suite E2E (proyecto chromium)
+npm run verify:e2e:live  # humo contra backend + frontend reales
+npm run verify           # tests backend + tests cliente + build + E2E
+```
 
 ## Deploy (Vercel)
 

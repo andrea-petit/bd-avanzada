@@ -1,11 +1,11 @@
 .hoja { display: flex; flex-direction: column; gap: var(--esp-4); }
 .barra { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
 .titulos { min-width: 0; }
-.titulo { font-family: var(--fuente-display); font-weight: 400; font-size: 1.5rem; line-height: 1.15; }
+.titulo { font-family: var(--fuente-display); font-weight: 800; font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.04em; }
 .meta { margin-top: var(--esp-1); max-width: var(--ancho-lectura); font-size: var(--texto-sm); color: var(--tinta-suave); }
 .acciones { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
 .encabezadoEval { display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
-.encabezadoEval strong { color: var(--tinta); font-weight: 600; }
+.encabezadoEval strong { color: var(--tinta); font-weight: 700; }
 .encabezadoEval span { font-size: var(--texto-xs); font-weight: 500; color: var(--tinta-suave); }
 .estudiante { display: flex; flex-direction: column; gap: 2px; }
 .estudiante span { font-size: var(--texto-xs); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
