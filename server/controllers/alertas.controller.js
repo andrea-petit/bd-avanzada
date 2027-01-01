@@ -17,3 +17,12 @@ export async function marcarLeida(req, res, next) {
     next(err);
   }
 }
+
+export async function marcarTodasLeidas(req, res, next) {
+  try {
+    const data = await alertasService.marcarTodasLeidas(req.user);
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}

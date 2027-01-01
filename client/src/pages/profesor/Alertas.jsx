@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { BellOff } from 'lucide-react';
+import { BellOff, CheckCheck, RefreshCw } from 'lucide-react';
 import { ItemAlerta } from '../../components/dominio/ItemAlerta.jsx';
 import { useAppShell } from '../../components/layout/AppShell.jsx';
 import { PageHeader } from '../../components/layout/PageHeader.jsx';
 import { Alert } from '../../components/ui/Alert.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
+import { Button } from '../../components/ui/Button.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Skeleton } from '../../components/ui/Skeleton.jsx';
@@ -40,6 +41,8 @@ export function Alertas() {
 
   const [marcandoId, setMarcandoId] = useState(null);
   const [errorMarcar, setErrorMarcar] = useState(null);
+  const [marcandoTodas, setMarcandoTodas] = useState(false);
+  const [errorMarcarTodas, setErrorMarcarTodas] = useState(null);
 
   const filtros = tabActiva === 'leidas' ? { leida: true } : tabActiva === 'sin-leer' ? { leida: false } : {};
 
@@ -47,6 +50,22 @@ export function Alertas() {
     (signal) => api.alertas.listar(filtros, { signal }),
     [tabActiva],
   );
+
+  useEffect(() => {
+    function refrescarSiVisible() {
+      if (document.visibilityState === 'hidden') return;
+      recargar();
+      refrescarContadores();
+    }
+    const intervalo = window.setInterval(refrescarSiVisible, 30000);
+    window.addEventListener('focus', refrescarSiVisible);
+    document.addEventListener('visibilitychange', refrescarSiVisible);
+    return () => {
+      window.clearInterval(intervalo);
+      window.removeEventListener('focus', refrescarSiVisible);
+      document.removeEventListener('visibilitychange', refrescarSiVisible);
+    };
+  }, [recargar, refrescarContadores]);
 
   function cambiarTab(nuevo) {
     const siguientes = new URLSearchParams(searchParams);
@@ -85,7 +104,36 @@ export function Alertas() {
     }
   }
 
+  async function marcarTodasLeidas() {
+    if (marcandoTodas) return;
+    setMarcandoTodas(true);
+    setErrorMarcarTodas(null);
+    try {
+      const respuesta = await api.alertas.marcarTodasLeidas();
+      const actualizadas = Number(respuesta?.actualizadas ?? 0);
+      notificar(
+        actualizadas === 0
+          ? 'No había alertas sin leer.'
+          : actualizadas === 1
+            ? 'Se marcó 1 alerta como leída.'
+            : `Se marcaron ${actualizadas} alertas como leídas.`,
+      );
+      recargar();
+      refrescarContadores();
+    } catch (err) {
+      setErrorMarcarTodas(err);
+    } finally {
+      setMarcandoTodas(false);
+    }
+  }
+
+  function actualizarLista() {
+    recargar();
+    refrescarContadores();
+  }
+
   const lista = alertas ?? [];
+  const haySinLeer = lista.some((alerta) => !alerta.leida) || (contadores?.alertas ?? 0) > 0;
   const itemsTabs = [
     {
       id: 'sin-leer',
@@ -103,11 +151,30 @@ export function Alertas() {
         titulo="Alertas"
         descripcion="Avisos de riesgo académico o de asistencia generados por el sistema."
         acciones={
-          contadores ? (
-            <Badge tono={contadores.alertas > 0 ? 'aviso' : 'neutral'}>
-              {contadores.alertas} sin leer
-            </Badge>
-          ) : undefined
+          <>
+            {contadores ? (
+              <Badge tono={contadores.alertas > 0 ? 'aviso' : 'neutral'}>
+                {contadores.alertas} sin leer
+              </Badge>
+            ) : null}
+            <Button
+              variante="secondary"
+              iconoIzquierda={RefreshCw}
+              onClick={actualizarLista}
+              disabled={cargando}
+              cargando={cargando && Boolean(alertas)}
+            >
+              Actualizar
+            </Button>
+            <Button
+              iconoIzquierda={CheckCheck}
+              onClick={marcarTodasLeidas}
+              disabled={marcandoTodas || !haySinLeer}
+              cargando={marcandoTodas}
+            >
+              Marcar todas como leídas
+            </Button>
+          </>
         }
       />
 
@@ -122,6 +189,12 @@ export function Alertas() {
       {errorMarcar && (
         <Alert tono="peligro" titulo="No pudimos marcar la alerta como leída.">
           {mensajeDeError(errorMarcar)}
+        </Alert>
+      )}
+
+      {errorMarcarTodas && (
+        <Alert tono="peligro" titulo="No pudimos marcar todas las alertas como leídas.">
+          {mensajeDeError(errorMarcarTodas)}
         </Alert>
       )}
 

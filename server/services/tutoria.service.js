@@ -653,8 +653,13 @@ const tutoriaService = {
     if (!tutoria) {
       throw new HttpError(404, 'TUTORIA_NO_ENCONTRADA', 'Tutoría no encontrada');
     }
-    exigirProfesorDueno(tutoria, user);
-    if (tutoria.estado !== 'sugerida') {
+    const esProfesor = esAdmin(user) || esProfesorDueno(tutoria, user);
+    const esEstudiante = esEstudianteDueno(tutoria, user);
+    if (!esProfesor && !esEstudiante) {
+      throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos sobre esta tutoría');
+    }
+    const estadosPermitidos = esProfesor ? ['sugerida'] : ['asignada', 'en_progreso'];
+    if (!estadosPermitidos.includes(tutoria.estado)) {
       throw new HttpError(
         409,
         'TRANSICION_INVALIDA',

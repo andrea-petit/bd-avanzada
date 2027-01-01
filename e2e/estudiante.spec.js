@@ -350,9 +350,40 @@ test.describe('Estudiante: chat de tutoría', () => {
     await page.goto('/estudiante/tutorias/6');
 
     await expect(page.getByText('Rechazada', { exact: true })).toBeVisible();
-    await expect(page.getByText('Tu solicitud no fue aceptada.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Esta tutoría fue rechazada.', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Conversación' })).toHaveCount(0);
     await expect(page.getByLabel('Escribe tu mensaje a la tutora')).toHaveCount(0);
+  });
+
+  test('el estudiante rechaza una tutoría asignada y aparece en Vencidas y rechazadas', async ({
+    page,
+  }) => {
+    const consola = observarConsola(page);
+    const db = await prepararSesion(page, 'estudiante');
+    await page.goto('/estudiante/tutorias/2');
+
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Tutoría de Cálculo Diferencial' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Rechazar tutoría' }).click();
+    const dialogo = page.getByRole('dialog', { name: '¿Rechazar la tutoría?' });
+    await expect(dialogo).toBeVisible();
+    await dialogo.getByRole('button', { name: 'Rechazar tutoría' }).click();
+
+    await expect(page.getByText('Tutoría rechazada.')).toBeVisible();
+    await expect(page.getByText('Rechazada', { exact: true })).toBeVisible();
+    await expect(page.getByText('Esta tutoría fue rechazada.', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Escribe tu mensaje a la tutora')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Finalizar y generar informe' })).toHaveCount(0);
+    expect(db.tutorias.find((tutoria) => tutoria.id === 2).estado).toBe('rechazada');
+
+    await page.goto('/estudiante/tutorias?estado=cerradas');
+    const tarjeta = page
+      .locator('article', { hasText: 'Cálculo Diferencial' })
+      .filter({ hasText: 'Rechazada' });
+    await expect(tarjeta).toBeVisible();
+
+    consola.assertSinErrores();
   });
 
   test('muestra error y permite reintentar si la tutoría no se puede abrir', async ({ page }) => {

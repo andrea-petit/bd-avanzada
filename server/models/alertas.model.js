@@ -124,6 +124,23 @@ const alertasModel = {
     );
     return rows[0] ?? null;
   },
+
+  async marcarTodasLeidas(profesorId = null, client = db) {
+    const condiciones = ['leida = false'];
+    const params = [];
+    if (profesorId !== null && profesorId !== undefined) {
+      params.push(profesorId);
+      condiciones.push(`profesor_id = $${params.length}`);
+    }
+    const { rows } = await client.query(
+      `UPDATE alertas_docente
+       SET leida = true, leida_en = now()
+       WHERE ${condiciones.join(' AND ')}
+       RETURNING id`,
+      params,
+    );
+    return rows.length;
+  },
 };
 
 export default alertasModel;

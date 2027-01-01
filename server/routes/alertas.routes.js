@@ -17,6 +17,13 @@ router.get(
 );
 
 router.patch(
+  '/leer-todas',
+  auth,
+  requireRol('profesor', 'admin'),
+  ctrl.marcarTodasLeidas,
+);
+
+router.patch(
   '/:id/leida',
   auth,
   requireRol('profesor', 'admin'),

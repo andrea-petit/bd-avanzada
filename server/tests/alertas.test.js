@@ -170,4 +170,52 @@ describe('API de alertas', () => {
     assert.equal(res.body.data.leida, true);
     assert.equal(marcarMock.mock.callCount(), 0);
   });
+
+  it('el profesor marca todas sus alertas como leídas', async () => {
+    const marcarTodasMock = mock.method(alertasModel, 'marcarTodasLeidas', async () => 2);
+
+    const res = await request(app)
+      .patch('/api/alertas/leer-todas')
+      .set('Authorization', `Bearer ${profesorToken}`);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data, { actualizadas: 2 });
+    assert.equal(marcarTodasMock.mock.callCount(), 1);
+    assert.equal(marcarTodasMock.mock.calls[0].arguments[0], 2);
+  });
+
+  it('el admin marca todas las alertas sin leer', async () => {
+    const marcarTodasMock = mock.method(alertasModel, 'marcarTodasLeidas', async () => 3);
+
+    const res = await request(app)
+      .patch('/api/alertas/leer-todas')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data, { actualizadas: 3 });
+    assert.equal(marcarTodasMock.mock.calls[0].arguments[0], null);
+  });
+
+  it('un estudiante recibe 403 al intentar marcar todas las alertas', async () => {
+    const marcarTodasMock = mock.method(alertasModel, 'marcarTodasLeidas', async () => 0);
+
+    const res = await request(app)
+      .patch('/api/alertas/leer-todas')
+      .set('Authorization', `Bearer ${estudianteToken}`);
+
+    assert.equal(res.status, 403);
+    assert.equal(res.body.error.code, 'SIN_PERMISO');
+    assert.equal(marcarTodasMock.mock.callCount(), 0);
+  });
+
+  it('marcar todas es idempotente cuando no hay alertas sin leer', async () => {
+    mock.method(alertasModel, 'marcarTodasLeidas', async () => 0);
+
+    const res = await request(app)
+      .patch('/api/alertas/leer-todas')
+      .set('Authorization', `Bearer ${profesorToken}`);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data, { actualizadas: 0 });
+  });
 });

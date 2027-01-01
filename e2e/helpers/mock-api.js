@@ -1032,6 +1032,16 @@ export async function instalarApiMock(page, db = crearDb(), opciones = {}) {
       return ok(lista);
     }
 
+    if (path === '/alertas/leer-todas' && metodo === 'PATCH') {
+      const pendientes = db.alertas.filter((item) => !item.leida);
+      const ahora = new Date().toISOString();
+      for (const alerta of pendientes) {
+        alerta.leida = true;
+        alerta.leida_en = ahora;
+      }
+      return ok({ actualizadas: pendientes.length });
+    }
+
     const matchAlerta = /^\/alertas\/(\d+)\/leida$/.exec(path);
     if (matchAlerta && metodo === 'PATCH') {
       const alerta = db.alertas.find((item) => item.id === Number(matchAlerta[1]));

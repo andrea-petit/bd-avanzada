@@ -23,6 +23,15 @@ const alertasService = {
     const actualizada = await alertasModel.marcarLeida(id);
     return actualizada ?? alerta;
   },
+
+  async marcarTodasLeidas(user) {
+    if (user.rol !== 'profesor' && user.rol !== 'admin') {
+      throw new HttpError(403, 'SIN_PERMISO', 'No tienes permisos para actualizar alertas');
+    }
+    const profesorId = user.rol === 'admin' ? null : user.id;
+    const actualizadas = await alertasModel.marcarTodasLeidas(profesorId);
+    return { actualizadas };
+  },
 };
 
 export default alertasService;

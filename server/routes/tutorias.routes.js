@@ -116,7 +116,6 @@ router.post(
 router.patch(
   '/:id/rechazar',
   auth,
-  requireRol('profesor', 'admin'),
   validate({ params: idParamSchema }),
   ctrl.rechazar,
 );

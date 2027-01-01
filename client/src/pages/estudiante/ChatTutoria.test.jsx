@@ -132,6 +132,48 @@ describe('ChatTutoria', () => {
     expect(screen.getByRole('button', { name: 'Finalizar y generar informe' })).toBeInTheDocument();
   });
 
+  it('rechaza una tutoría asignada y muestra el estado rechazada', async () => {
+    vi.spyOn(api.tutorias, 'obtener').mockResolvedValue({ ...BASE, estado: 'asignada', mensajes: [] });
+    const rechazar = vi.spyOn(api.tutorias, 'rechazar').mockResolvedValue({
+      ...BASE,
+      estado: 'rechazada',
+    });
+    const usuario = userEvent.setup();
+    renderizarChat();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Rechazar tutoría' }));
+    const dialogo = [...document.querySelectorAll('dialog')].find((item) => item.hasAttribute('open'));
+    expect(dialogo).toBeTruthy();
+    expect(within(dialogo).getByText('¿Rechazar la tutoría?')).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Rechazar tutoría' }));
+
+    await waitFor(() => expect(rechazar).toHaveBeenCalledWith('7'));
+    expect(await screen.findByText('Tutoría rechazada.')).toBeInTheDocument();
+    expect(await screen.findByText('Esta tutoría fue rechazada.')).toBeInTheDocument();
+    expect(screen.getByText('Rechazada', { exact: true })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/escribe tu mensaje/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Rechazar tutoría' })).not.toBeInTheDocument();
+  });
+
+  it('muestra el error si no se puede rechazar la tutoría', async () => {
+    vi.spyOn(api.tutorias, 'obtener').mockResolvedValue({ ...BASE, estado: 'asignada', mensajes: [] });
+    vi.spyOn(api.tutorias, 'rechazar').mockRejectedValue(
+      new ApiError({ status: 409, code: 'TRANSICION_INVALIDA' }),
+    );
+    const usuario = userEvent.setup();
+    renderizarChat();
+
+    await usuario.click(await screen.findByRole('button', { name: 'Rechazar tutoría' }));
+    const dialogo = [...document.querySelectorAll('dialog')].find((item) => item.hasAttribute('open'));
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Rechazar tutoría' }));
+
+    expect(
+      await within(dialogo).findByText('No pudimos rechazar la tutoría.'),
+    ).toBeInTheDocument();
+    expect(within(dialogo).getByText(MENSAJES_ERROR.TRANSICION_INVALIDA)).toBeInTheDocument();
+    expect(dialogo).toHaveAttribute('open');
+  });
+
   it('muestra el error de carga con opción de reintentar', async () => {
     const obtener = vi
       .spyOn(api.tutorias, 'obtener')

@@ -34,6 +34,9 @@ export function ChatTutoria() {
   const [errorAccion, setErrorAccion] = useState(null);
   const [confirmarCierre, setConfirmarCierre] = useState(false);
   const [cerrando, setCerrando] = useState(false);
+  const [confirmarRechazo, setConfirmarRechazo] = useState(false);
+  const [rechazando, setRechazando] = useState(false);
+  const [errorRechazo, setErrorRechazo] = useState(null);
   const listaRef = useRef(null);
 
   const mensajes = tutoria?.mensajes ?? [];
@@ -43,6 +46,8 @@ export function ChatTutoria() {
     (tutoria.estado === 'asignada' || tutoria.estado === 'en_progreso') &&
     restantes > 0;
   const puedeFinalizar = tutoria?.estado === 'en_progreso';
+  const puedeRechazar =
+    tutoria?.estado === 'asignada' || tutoria?.estado === 'en_progreso';
 
   useEffect(() => {
     const lista = listaRef.current;
@@ -98,6 +103,27 @@ export function ChatTutoria() {
     }
   }
 
+  async function rechazar() {
+    if (rechazando) return;
+    setRechazando(true);
+    setErrorRechazo(null);
+    try {
+      const actualizada = await api.tutorias.rechazar(id);
+      setData((previa) => ({
+        ...previa,
+        ...(actualizada && typeof actualizada === 'object' ? actualizada : {}),
+        estado: actualizada?.estado ?? 'rechazada',
+      }));
+      setConfirmarRechazo(false);
+      notificar('Tutoría rechazada.');
+      refrescarContadores();
+    } catch (err) {
+      setErrorRechazo(err);
+    } finally {
+      setRechazando(false);
+    }
+  }
+
   if (cargando && !tutoria) {
     return (
       <div className="pila" aria-busy="true">
@@ -140,6 +166,17 @@ export function ChatTutoria() {
         acciones={
           <>
             <Badge tono={estado.tono}>{estado.texto}</Badge>
+            {puedeRechazar && (
+              <Button
+                variante="secondary"
+                onClick={() => {
+                  setErrorRechazo(null);
+                  setConfirmarRechazo(true);
+                }}
+              >
+                Rechazar tutoría
+              </Button>
+            )}
             {puedeFinalizar && (
               <Button variante="secondary" onClick={() => setConfirmarCierre(true)}>
                 Finalizar y generar informe
@@ -161,7 +198,7 @@ export function ChatTutoria() {
         </Alert>
       )}
       {tutoria.estado === 'rechazada' && (
-        <Alert tono="aviso" titulo="Tu solicitud no fue aceptada.">
+        <Alert tono="aviso" titulo="Esta tutoría fue rechazada.">
           Puedes solicitar otra tutoría para otro tema o consultar con tu profesor.
         </Alert>
       )}
@@ -237,6 +274,33 @@ export function ChatTutoria() {
           La tutora generará un informe con el resumen, los puntos por reforzar y las
           recomendaciones. No podrás seguir escribiendo en esta tutoría.
         </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        abierto={confirmarRechazo}
+        titulo="¿Rechazar la tutoría?"
+        textoConfirmar="Rechazar tutoría"
+        textoCancelar="Cancelar"
+        variante="peligro"
+        cargando={rechazando}
+        onConfirmar={rechazar}
+        onCerrar={() => {
+          if (rechazando) return;
+          setConfirmarRechazo(false);
+          setErrorRechazo(null);
+        }}
+      >
+        <div className="pila">
+          <p>
+            La tutoría pasará a rechazada y no podrás seguir conversando con la tutora. Podrás
+            solicitar otra tutoría cuando lo necesites.
+          </p>
+          {errorRechazo && (
+            <Alert tono="peligro" titulo="No pudimos rechazar la tutoría.">
+              {mensajeDeError(errorRechazo)}
+            </Alert>
+          )}
+        </div>
       </ConfirmDialog>
     </div>
   );

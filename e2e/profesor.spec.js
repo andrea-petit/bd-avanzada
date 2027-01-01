@@ -537,4 +537,59 @@ test.describe('Profesor: alertas', () => {
     await expect(page.getByText(mensajeAlta)).toBeVisible();
     expect(db.alertas.find((alerta) => alerta.id === 1).leida).toBe(false);
   });
+
+  test('marca todas las alertas como leídas', async ({ page }) => {
+    const consola = observarConsola(page);
+    const db = await prepararSesion(page, 'profesor');
+    await page.goto('/profesor/alertas');
+
+    await expect(page.getByText('2 sin leer', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Marcar todas como leídas' }).click();
+
+    await expect(page.getByText('Se marcaron 2 alertas como leídas.')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'No tienes alertas sin leer. Todo está al día.' }),
+    ).toBeVisible();
+    await expect(page.getByText('0 sin leer', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Marcar todas como leídas' })).toBeDisabled();
+    expect(db.alertas.filter((alerta) => !alerta.leida)).toHaveLength(0);
+
+    consola.assertSinErrores();
+  });
+
+  test('recarga las alertas manualmente y al volver el foco', async ({ page }) => {
+    const consola = observarConsola(page);
+    const db = await prepararSesion(page, 'profesor');
+    await page.goto('/profesor/alertas');
+
+    const mensajeAlta = 'Ana Torres tiene bajo rendimiento en Cálculo Diferencial.';
+    await expect(page.getByText(mensajeAlta)).toBeVisible();
+
+    const nueva = {
+      id: 99,
+      severidad: 'media',
+      tipo: 'inasistencia',
+      mensaje: 'Nueva alerta generada mientras el profesor revisaba la página.',
+      created_at: new Date().toISOString(),
+      leida: false,
+      leida_en: null,
+      tutoria_id: null,
+    };
+    db.alertas.push(nueva);
+    await page.getByRole('button', { name: 'Actualizar' }).click();
+    await expect(page.getByText(nueva.mensaje)).toBeVisible();
+    await expect(page.getByText('3 sin leer', { exact: true })).toBeVisible();
+
+    const otra = {
+      ...nueva,
+      id: 100,
+      mensaje: 'Alerta aparecida al enfocar la ventana.',
+    };
+    db.alertas.push(otra);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.getByText(otra.mensaje)).toBeVisible();
+    await expect(page.getByText('4 sin leer', { exact: true })).toBeVisible();
+
+    consola.assertSinErrores();
+  });
 });

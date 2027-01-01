@@ -252,5 +252,6 @@ export const api = {
   alertas: {
     listar: (filtros = {}, opciones = {}) => solicitar(`/alertas${construirQuery(filtros)}`, opciones),
     marcarLeida: (id) => solicitar(`/alertas/${id}/leida`, { metodo: 'PATCH' }),
+    marcarTodasLeidas: () => solicitar('/alertas/leer-todas', { metodo: 'PATCH' }),
   },
 };

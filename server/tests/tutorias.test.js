@@ -254,7 +254,7 @@ describe('Tutorías: listado, detalle y estados', () => {
     assert.equal(res.body.error.code, 'TRANSICION_INVALIDA');
   });
 
-  it('aprobar y rechazar devuelven 403 a un profesor ajeno y a un estudiante', async () => {
+  it('aprobar y rechazar devuelven 403 a un profesor ajeno y a un estudiante ajeno', async () => {
     mock.method(tutoriasModel, 'buscarDetallePorId', async () => tutoriaBase);
 
     const resAjeno = await request(app)
@@ -265,8 +265,13 @@ describe('Tutorías: listado, detalle y estados', () => {
 
     const resEst = await request(app)
       .patch('/api/tutorias/50/rechazar')
-      .set('Authorization', `Bearer ${estudianteToken}`);
+      .set('Authorization', `Bearer ${otroEstudianteToken}`);
     assert.equal(resEst.status, 403);
+
+    const resEstSugerida = await request(app)
+      .patch('/api/tutorias/50/rechazar')
+      .set('Authorization', `Bearer ${estudianteToken}`);
+    assert.equal(resEstSugerida.status, 409);
   });
 
   it('rechazar una sugerencia la deja rechazada', async () => {
@@ -286,7 +291,7 @@ describe('Tutorías: listado, detalle y estados', () => {
     assert.equal(rechazarMock.mock.callCount(), 1);
   });
 
-  it('rechazar una tutoría que no está sugerida devuelve 409', async () => {
+  it('rechazar una tutoría que no está sugerida devuelve 409 al profesor', async () => {
     mock.method(tutoriasModel, 'buscarDetallePorId', async () => ({
       ...tutoriaBase,
       estado: 'completada',
@@ -298,6 +303,79 @@ describe('Tutorías: listado, detalle y estados', () => {
 
     assert.equal(res.status, 409);
     assert.equal(res.body.error.code, 'TRANSICION_INVALIDA');
+  });
+
+  it('el estudiante dueño rechaza una tutoría asignada', async () => {
+    mock.method(tutoriasModel, 'buscarDetallePorId', async () => ({
+      ...tutoriaBase,
+      estado: 'asignada',
+    }));
+    const rechazarMock = mock.method(tutoriasModel, 'rechazarTutoria', async (id) => ({
+      ...tutoriaBase,
+      id,
+      estado: 'rechazada',
+    }));
+
+    const res = await request(app)
+      .patch('/api/tutorias/50/rechazar')
+      .set('Authorization', `Bearer ${estudianteToken}`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.estado, 'rechazada');
+    assert.equal(rechazarMock.mock.callCount(), 1);
+  });
+
+  it('el estudiante dueño rechaza una tutoría en progreso', async () => {
+    mock.method(tutoriasModel, 'buscarDetallePorId', async () => ({
+      ...tutoriaBase,
+      estado: 'en_progreso',
+    }));
+    const rechazarMock = mock.method(tutoriasModel, 'rechazarTutoria', async (id) => ({
+      ...tutoriaBase,
+      id,
+      estado: 'rechazada',
+    }));
+
+    const res = await request(app)
+      .patch('/api/tutorias/50/rechazar')
+      .set('Authorization', `Bearer ${estudianteToken}`);
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.estado, 'rechazada');
+    assert.equal(rechazarMock.mock.callCount(), 1);
+  });
+
+  it('un estudiante no puede rechazar una tutoría ajena', async () => {
+    mock.method(tutoriasModel, 'buscarDetallePorId', async () => ({
+      ...tutoriaBase,
+      estado: 'asignada',
+    }));
+    const rechazarMock = mock.method(tutoriasModel, 'rechazarTutoria', async () => {
+      throw new Error('no debería rechazar');
+    });
+
+    const resAjeno = await request(app)
+      .patch('/api/tutorias/50/rechazar')
+      .set('Authorization', `Bearer ${otroEstudianteToken}`);
+    assert.equal(resAjeno.status, 403);
+    assert.equal(rechazarMock.mock.callCount(), 0);
+  });
+
+  it('un estudiante no puede rechazar una tutoría en estado cerrado', async () => {
+    mock.method(tutoriasModel, 'buscarDetallePorId', async () => ({
+      ...tutoriaBase,
+      estado: 'completada',
+    }));
+    const rechazarMock = mock.method(tutoriasModel, 'rechazarTutoria', async () => {
+      throw new Error('no debería rechazar');
+    });
+
+    const resCerrada = await request(app)
+      .patch('/api/tutorias/50/rechazar')
+      .set('Authorization', `Bearer ${estudianteToken}`);
+    assert.equal(resCerrada.status, 409);
+    assert.equal(resCerrada.body.error.code, 'TRANSICION_INVALIDA');
+    assert.equal(rechazarMock.mock.callCount(), 0);
   });
 
   it('POST /api/tutorias crea una tutoría manual_docente asignada con fechas a 7 días', async () => {

@@ -98,12 +98,28 @@ export function AppShell() {
   }, [refrescarContadores]);
 
   useEffect(() => {
+    function refrescarSiVisible() {
+      if (document.visibilityState === 'hidden') return;
+      refrescarContadores();
+    }
+    const intervalo = window.setInterval(refrescarSiVisible, 30000);
+    window.addEventListener('focus', refrescarSiVisible);
+    document.addEventListener('visibilitychange', refrescarSiVisible);
+    return () => {
+      window.clearInterval(intervalo);
+      window.removeEventListener('focus', refrescarSiVisible);
+      document.removeEventListener('visibilitychange', refrescarSiVisible);
+    };
+  }, [refrescarContadores]);
+
+  useEffect(() => {
     if (primeraRuta.current) {
       primeraRuta.current = false;
       return;
     }
+    refrescarContadores();
     document.querySelector('#contenido-principal h1')?.focus();
-  }, [ubicacion.pathname]);
+  }, [ubicacion.pathname, refrescarContadores]);
 
   function renderizarDestinos() {
     return (
