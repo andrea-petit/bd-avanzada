@@ -163,6 +163,35 @@ describe('Notas por corte', () => {
     assert.equal(guardadas.get('20:201'), 18);
   });
 
+  it('permite borrar una calificación existente enviando null', async () => {
+    const tx = mockGuardarNotas();
+    const upsertMock = mock.method(notasModel, 'upsertCalificacion', async () => {
+      throw new Error('no debería hacer upsert');
+    });
+    const eliminarMock = mock.method(notasModel, 'eliminarCalificacion', async () => 1);
+    const riesgoMock = mock.method(riesgoService, 'evaluarInscripciones', async () => ({
+      tutoriasCreadas: 0,
+      alertasCreadas: 0,
+    }));
+
+    const res = await request(app)
+      .put('/api/materias/1/cortes/11/notas')
+      .set('Authorization', `Bearer ${profesorToken}`)
+      .send({ items: [{ inscripcion_id: 20, evaluacion_id: 201, calificacion_obtenida: null }] });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.actualizadas, 1);
+    assert.equal(res.body.data.eliminadas, 1);
+    assert.equal(upsertMock.mock.callCount(), 0);
+    assert.equal(eliminarMock.mock.callCount(), 1);
+    assert.deepEqual(eliminarMock.mock.calls[0].arguments[0], {
+      inscripcion_id: 20,
+      evaluacion_id: 201,
+    });
+    assert.deepEqual(tx.queries, ['BEGIN', 'COMMIT']);
+    assert.equal(riesgoMock.mock.callCount(), 1);
+  });
+
   it('devuelve 404 si el corte no pertenece a la materia', async () => {
     mock.method(materiasModel, 'buscarPorId', async () => materiaBase);
     mock.method(notasModel, 'buscarCortePorMateria', async () => null);

@@ -100,8 +100,9 @@ export function HojaNotas({
           Corte {corte.numero_corte}: {corte.nombre_corte}
         </h2>
         <p className={styles.meta}>
-          Ponderación del corte: {corte.ponderacion_corte}%. Escribe las calificaciones sobre la
-          nota máxima de cada evaluación; se acepta coma o punto decimal.
+          Ponderación del corte: {corte.ponderacion_corte}%. Haz clic en cualquier celda para
+          cargar o corregir una nota sobre la nota máxima de cada evaluación; se acepta coma o
+          punto decimal.
         </p>
       </div>
 
@@ -135,8 +136,8 @@ export function HojaNotas({
             renderCelda={renderCelda}
           />
           <p className={styles.ayuda}>
-            Escribe la calificación sobre la nota máxima de cada evaluación. Las celdas vacías no se
-            envían.
+            Escribe la calificación sobre la nota máxima de cada evaluación. Deja una celda vacía
+            para borrar una nota existente; las celdas vacías nuevas no se envían.
           </p>
         </>
       )}

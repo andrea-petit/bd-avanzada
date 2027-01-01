@@ -145,10 +145,7 @@ export function TabNotas({ materia }) {
     const evaluacionId = Number(clave.split(':')[1]);
     const evaluacion = evaluaciones.find((item) => item.id === evaluacionId);
     if (!evaluacion) return;
-    const orig = original[clave] ?? null;
-    const mensaje = validarNota(textoDeCelda(clave), evaluacion.nota_maxima, {
-      obligatoria: orig !== null,
-    });
+    const mensaje = validarNota(textoDeCelda(clave), evaluacion.nota_maxima);
     setErrores((previos) => {
       const copia = { ...previos };
       if (mensaje) copia[clave] = mensaje;
@@ -171,9 +168,7 @@ export function TabNotas({ materia }) {
     const nuevosErrores = {};
     const items = [];
     for (const celda of sucias) {
-      const mensaje = validarNota(celda.texto, celda.evaluacion.nota_maxima, {
-        obligatoria: celda.orig !== null,
-      });
+      const mensaje = validarNota(celda.texto, celda.evaluacion.nota_maxima);
       if (mensaje) {
         nuevosErrores[celda.clave] = mensaje;
       } else {
@@ -194,9 +189,18 @@ export function TabNotas({ materia }) {
       setValores({});
       setErrores({});
       const actualizadas = Number(respuesta?.actualizadas ?? items.length);
+      const eliminadas = Number(respuesta?.eliminadas ?? 0);
+      const guardadas = Math.max(0, actualizadas - eliminadas);
       const tutorias = Number(respuesta?.riesgo?.tutoriasCreadas) || 0;
       const alertas = Number(respuesta?.riesgo?.alertasCreadas) || 0;
-      let mensaje = `Guardamos ${actualizadas} ${actualizadas === 1 ? 'nota' : 'notas'}.`;
+      let mensaje;
+      if (eliminadas > 0 && guardadas === 0) {
+        mensaje = `Borramos ${eliminadas} ${eliminadas === 1 ? 'nota' : 'notas'}.`;
+      } else if (eliminadas > 0) {
+        mensaje = `Guardamos ${guardadas} ${guardadas === 1 ? 'nota' : 'notas'} y borramos ${eliminadas} ${eliminadas === 1 ? 'nota' : 'notas'}.`;
+      } else {
+        mensaje = `Guardamos ${actualizadas} ${actualizadas === 1 ? 'nota' : 'notas'}.`;
+      }
       if (tutorias > 0 || alertas > 0) {
         mensaje += ` Se sugirieron ${tutorias} tutorías y ${alertas} alertas.`;
         refrescarContadores();
@@ -379,8 +383,8 @@ export function TabNotas({ materia }) {
         <>
           {sinNotas && (
             <Alert tono="info">
-              Aún no hay notas en este corte. Descarga la plantilla o escribe la primera
-              calificación.
+              Aún no hay notas en este corte. Descarga la plantilla, importa un Excel o escribe
+              la primera calificación directamente en la tabla.
             </Alert>
           )}
           <HojaNotas

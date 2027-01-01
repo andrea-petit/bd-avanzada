@@ -200,6 +200,44 @@ test.describe('Profesor: panel y materias', () => {
     consola.assertSinErrores();
   });
 
+  test('edita una nota existente y permite borrarla dejando la celda vacía', async ({ page }) => {
+    const consola = observarConsola(page);
+    const db = await prepararSesion(page, 'profesor');
+    await page.goto('/profesor/materias/10?tab=notas');
+
+    const celda = page.getByLabel('Parcial 1 de Ana Torres');
+    await expect(celda).toHaveValue('8.5');
+    await celda.fill('12.5');
+    await celda.blur();
+    await page
+      .getByRole('region', { name: 'Cambios sin guardar' })
+      .getByRole('button', { name: 'Guardar cambios' })
+      .click();
+
+    await expect(
+      page.getByText('Guardamos 1 nota. Se sugirieron 1 tutorías y 1 alertas.'),
+    ).toBeVisible();
+    expect(db.calificaciones['10:1011:501:1014']).toBe(12.5);
+    await expect(page.getByLabel('Parcial 1 de Ana Torres')).toHaveValue('12.5');
+
+    const editada = page.getByLabel('Parcial 1 de Ana Torres');
+    await editada.fill('');
+    await editada.blur();
+    await expect(celda).not.toHaveAttribute('aria-invalid', 'true');
+    await page
+      .getByRole('region', { name: 'Cambios sin guardar' })
+      .getByRole('button', { name: 'Guardar cambios' })
+      .click();
+
+    await expect(
+      page.getByText('Borramos 1 nota. Se sugirieron 1 tutorías y 1 alertas.'),
+    ).toBeVisible();
+    expect(db.calificaciones['10:1011:501:1014']).toBeUndefined();
+    await expect(page.getByLabel('Parcial 1 de Ana Torres')).toHaveValue('');
+
+    consola.assertSinErrores();
+  });
+
   test('importa notas desde un archivo Excel', async ({ page }) => {
     const consola = observarConsola(page);
     await prepararSesion(page, 'profesor');

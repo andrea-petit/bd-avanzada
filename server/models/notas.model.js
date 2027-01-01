@@ -109,6 +109,15 @@ const notasModel = {
     );
     return rows[0];
   },
+
+  async eliminarCalificacion({ inscripcion_id, evaluacion_id }, client = db) {
+    const { rowCount } = await client.query(
+      `DELETE FROM calificaciones_evaluacion
+       WHERE inscripcion_id = $1 AND evaluacion_id = $2`,
+      [inscripcion_id, evaluacion_id],
+    );
+    return rowCount ?? 0;
+  },
 };
 
 export default notasModel;

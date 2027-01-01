@@ -780,13 +780,19 @@ export async function instalarApiMock(page, db = crearDb(), opciones = {}) {
       }
       if (metodo === 'PUT') {
         const items = Array.isArray(body?.items) ? body.items : [];
+        let eliminadas = 0;
         for (const item of items) {
           const clave = `${materiaId}:${corteId}:${item.inscripcion_id}:${item.evaluacion_id}`;
-          if (item.calificacion_obtenida == null) delete db.calificaciones[clave];
-          else db.calificaciones[clave] = Number(item.calificacion_obtenida);
+          if (item.calificacion_obtenida == null) {
+            delete db.calificaciones[clave];
+            eliminadas += 1;
+          } else {
+            db.calificaciones[clave] = Number(item.calificacion_obtenida);
+          }
         }
         return ok({
           actualizadas: items.length,
+          eliminadas,
           notas: items,
           riesgo: db.opciones.riesgoNotas,
         });

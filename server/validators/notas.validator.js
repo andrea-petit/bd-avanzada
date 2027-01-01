@@ -5,10 +5,24 @@ export const corteParamsSchema = z.object({
   corteId: z.coerce.number().int().positive('El corteId debe ser un entero positivo'),
 });
 
+const calificacionObtenidaSchema = z.preprocess(
+  (valor) => {
+    if (valor === null) return null;
+    if (typeof valor === 'string' && valor.trim() !== '') {
+      return Number(valor.trim().replace(',', '.'));
+    }
+    return valor;
+  },
+  z.union([
+    z.null(),
+    z.number().min(0, 'La calificación no puede ser negativa'),
+  ]),
+);
+
 const itemNotaSchema = z.object({
   inscripcion_id: z.coerce.number().int().positive('inscripcion_id inválido'),
   evaluacion_id: z.coerce.number().int().positive('evaluacion_id inválido'),
-  calificacion_obtenida: z.coerce.number().min(0, 'La calificación no puede ser negativa'),
+  calificacion_obtenida: calificacionObtenidaSchema,
 });
 
 export const guardarNotasSchema = z.object({

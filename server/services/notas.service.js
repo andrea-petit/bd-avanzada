@@ -114,14 +114,16 @@ const notasService = {
       const errores = [];
       items.forEach((item, indice) => {
         const evaluacion = evaluacionesPorId.get(Number(item.evaluacion_id));
+        const esBorrado = item.calificacion_obtenida === null;
         if (!evaluacion) {
           errores.push({
             path: `items[${indice}].evaluacion_id`,
             message: 'La evaluación no pertenece al corte indicado',
           });
         } else if (
-          Number(item.calificacion_obtenida) < 0 ||
-          Number(item.calificacion_obtenida) > Number(evaluacion.nota_maxima)
+          !esBorrado &&
+          (Number(item.calificacion_obtenida) < 0 ||
+            Number(item.calificacion_obtenida) > Number(evaluacion.nota_maxima))
         ) {
           errores.push({
             path: `items[${indice}].calificacion_obtenida`,
@@ -142,16 +144,33 @@ const notasService = {
       }
 
       const guardadas = [];
+      let eliminadas = 0;
       for (const item of items) {
-        const guardada = await notasModel.upsertCalificacion(
-          {
-            inscripcion_id: Number(item.inscripcion_id),
-            evaluacion_id: Number(item.evaluacion_id),
-            calificacion_obtenida: Number(item.calificacion_obtenida),
-          },
-          client,
-        );
-        guardadas.push(guardada);
+        const inscripcionId = Number(item.inscripcion_id);
+        const evaluacionId = Number(item.evaluacion_id);
+        if (item.calificacion_obtenida === null) {
+          const borradas = await notasModel.eliminarCalificacion(
+            { inscripcion_id: inscripcionId, evaluacion_id: evaluacionId },
+            client,
+          );
+          eliminadas += 1;
+          guardadas.push({
+            inscripcion_id: inscripcionId,
+            evaluacion_id: evaluacionId,
+            calificacion_obtenida: null,
+            eliminada: borradas > 0,
+          });
+        } else {
+          const guardada = await notasModel.upsertCalificacion(
+            {
+              inscripcion_id: inscripcionId,
+              evaluacion_id: evaluacionId,
+              calificacion_obtenida: Number(item.calificacion_obtenida),
+            },
+            client,
+          );
+          guardadas.push(guardada);
+        }
       }
 
       await client.query('COMMIT');
@@ -161,6 +180,7 @@ const notasService = {
 
       return {
         actualizadas: guardadas.length,
+        eliminadas,
         notas: guardadas,
         riesgo,
       };
