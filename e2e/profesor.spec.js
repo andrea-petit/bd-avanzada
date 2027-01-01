@@ -127,6 +127,21 @@ test.describe('Profesor: panel y materias', () => {
     consola.assertSinErrores();
   });
 
+  test('el botón superior lleva al importador de programación', async ({ page }) => {
+    const consola = observarConsola(page);
+    await prepararSesion(page, 'profesor');
+    await page.goto('/profesor/materias/10?tab=programacion');
+
+    const region = page.getByRole('region', { name: 'Importar programación desde Excel' });
+    await expect(region).toBeVisible();
+    const boton = page.getByRole('button', { name: 'Añadir/Editar programación' });
+    await expect(boton).toBeVisible();
+    await boton.click();
+    await expect(region).toBeFocused();
+
+    consola.assertSinErrores();
+  });
+
   test('edita la programación y guarda los cambios', async ({ page }) => {
     const consola = observarConsola(page);
     const db = await prepararSesion(page, 'profesor');

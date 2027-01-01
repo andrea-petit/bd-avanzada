@@ -105,9 +105,14 @@
   flex-direction: column;
   gap: var(--esp-3);
   padding: var(--esp-4);
+  scroll-margin-top: var(--esp-5);
   border: 1px dashed var(--borde-fuerte);
   border-radius: var(--radio-panel);
   background: color-mix(in srgb, var(--menta) 32%, var(--hoja-hundida));
+}
+.importacion:focus-visible {
+  outline: 2px solid var(--foco, var(--borde-fuerte));
+  outline-offset: 3px;
 }
 .accionesImportar { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
 .accionesVacias { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); }

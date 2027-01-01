@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -111,6 +111,7 @@ export function EditorProgramacion({
   const [sucio, setSucio] = useState(false);
   const [archivo, setArchivo] = useState(null);
   const [descargando, setDescargando] = useState(false);
+  const importacionRef = useRef(null);
   const guardar = useMutation((payload) => api.programacion.guardar(materiaId, payload));
   const importar = useMutation((file) => api.programacion.importar(materiaId, file));
 
@@ -373,13 +374,26 @@ export function EditorProgramacion({
     }
   }
 
+  function irAImportarProgramacion() {
+    const seccion = importacionRef.current;
+    if (!seccion) return;
+    seccion.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    seccion.focus({ preventScroll: true });
+  }
+
   const errorImportacion = importar.error;
   const detallesImportacion = detallesDeError(errorImportacion)
     .filter((detalle) => detalle.tipo === 'archivo')
     .map(describirDetalleArchivo);
 
   const bloqueImportacion = (
-    <section className={styles.importacion} aria-label="Importar programación desde Excel">
+    <section
+      id="importar-programacion"
+      ref={importacionRef}
+      tabIndex={-1}
+      className={styles.importacion}
+      aria-label="Importar programación desde Excel"
+    >
       <FileDropzone
         etiqueta="Importar programación desde Excel"
         ayuda="Archivo .xlsx con la plantilla de programación (máximo 5 MB)."
@@ -426,6 +440,13 @@ export function EditorProgramacion({
               </Button>
               <Button
                 variante="secondary"
+                iconoIzquierda={Upload}
+                onClick={irAImportarProgramacion}
+              >
+                Importar programación (Excel)
+              </Button>
+              <Button
+                variante="secondary"
                 iconoIzquierda={Download}
                 onClick={descargarPlantilla}
                 cargando={descargando}
@@ -460,6 +481,15 @@ export function EditorProgramacion({
           {faltanteCortes && <p className={styles.sumaAyuda}>{faltanteCortes}</p>}
         </div>
         <div className={styles.acciones}>
+          <Button
+            variante="secondary"
+            tamano="sm"
+            iconoIzquierda={Upload}
+            onClick={irAImportarProgramacion}
+            aria-controls="importar-programacion"
+          >
+            Añadir/Editar programación
+          </Button>
           <Button
             variante="secondary"
             tamano="sm"
