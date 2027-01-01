@@ -14,7 +14,7 @@
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w client",
-    "test": "node --test",
+    "test": "node --test server/tests",
     "test:client": "npm run test -w client",
     "verify:e2e": "playwright test --project=chromium",
     "verify:e2e:ui": "playwright test --project=chromium --ui",
