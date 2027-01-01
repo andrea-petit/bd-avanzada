@@ -16,6 +16,15 @@ const PROFESOR = {
   estado: 'activo',
 };
 
+const ESTUDIANTE = {
+  id: 3,
+  cedula: '3000000001',
+  nombre: 'Luis Estudiante',
+  correo: 'luis.estudiante@example.com',
+  rol: 'estudiante',
+  estado: 'activo',
+};
+
 function SondaUrl() {
   const ubicacion = useLocation();
   return <output data-testid="url">{`${ubicacion.pathname}${ubicacion.search}`}</output>;
@@ -139,6 +148,32 @@ describe('Usuarios (admin)', () => {
       expect(actualizar).toHaveBeenCalledWith(2, { nombre: 'Ana Torres Vega' }),
     );
     expect(await screen.findByText('Usuario actualizado.')).toBeInTheDocument();
+  });
+
+  it('edita un estudiante sin cambiar su rol', async () => {
+    api.usuarios.listar.mockResolvedValue([PROFESOR, ESTUDIANTE]);
+    const actualizar = vi.spyOn(api.usuarios, 'actualizar').mockResolvedValue(ESTUDIANTE);
+    const usuario = userEvent.setup();
+    renderizar();
+    await screen.findByText('Luis Estudiante');
+
+    await usuario.click(screen.getByRole('button', { name: 'Editar a Luis Estudiante' }));
+    const dialogo = dialogoActual();
+    const rol = within(dialogo).getByLabelText('Rol');
+    expect(rol).toHaveValue('estudiante');
+    expect(rol).toBeDisabled();
+
+    const nombre = within(dialogo).getByLabelText('Nombre');
+    await usuario.clear(nombre);
+    await usuario.type(nombre, 'Luis Estudiante Actualizado');
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() =>
+      expect(actualizar).toHaveBeenCalledWith(3, {
+        nombre: 'Luis Estudiante Actualizado',
+      }),
+    );
+    expect(actualizar.mock.calls[0][1]).not.toHaveProperty('rol');
   });
 
   it('muestra los errores CEDULA_DUPLICADA y CORREO_EN_USO sin mostrar el código', async () => {

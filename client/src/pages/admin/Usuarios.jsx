@@ -81,6 +81,8 @@ export function Usuarios() {
   const [mostrarPassword, setMostrarPassword] = useState(false);
 
   const esPropio = modo === 'editar' && editado && usuarioActual?.id === editado.id;
+  const esEstudianteEditado = modo === 'editar' && editado?.rol === 'estudiante';
+  const rolBloqueado = esPropio || esEstudianteEditado;
 
   function cambiarFiltro(campo, valor) {
     const siguientes = new URLSearchParams(searchParams);
@@ -114,7 +116,7 @@ export function Usuarios() {
       nombre: usuario.nombre ?? '',
       correo: usuario.correo ?? '',
       password: '',
-      rol: usuario.rol === 'admin' ? 'admin' : 'profesor',
+      rol: ROLES.has(usuario.rol) ? usuario.rol : 'profesor',
       estado: usuario.estado ?? 'activo',
     });
     setErrores({});
@@ -161,7 +163,7 @@ export function Usuarios() {
         }
         if (valores.password) cambios.password = valores.password;
         if (!esPropio) {
-          if (valores.rol !== editado.rol) cambios.rol = valores.rol;
+          if (!esEstudianteEditado && valores.rol !== editado.rol) cambios.rol = valores.rol;
           if (valores.estado !== editado.estado) cambios.estado = valores.estado;
         }
         if (Object.keys(cambios).length === 0) {
@@ -394,13 +396,16 @@ export function Usuarios() {
             value={valores.rol}
             onChange={(evento) => cambiar('rol', evento.target.value)}
             error={errores.rol ?? mensajeDeCampo(errorServidor, 'rol')}
-            disabled={guardando || esPropio}
+            disabled={guardando || rolBloqueado}
             hint={
               esPropio
                 ? 'No puedes cambiar tu propio rol ni desactivar tu cuenta.'
-                : 'Los estudiantes se crean al inscribirlos en una materia.'
+                : esEstudianteEditado
+                  ? 'El rol de estudiante se gestiona desde la inscripción en una materia.'
+                  : 'Los estudiantes se crean al inscribirlos en una materia.'
             }
           >
+            {esEstudianteEditado && <option value="estudiante">Estudiante</option>}
             <option value="admin">Administrador</option>
             <option value="profesor">Profesor</option>
           </Select>

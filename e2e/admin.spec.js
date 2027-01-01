@@ -120,6 +120,35 @@ test.describe('Admin: usuarios', () => {
     consola.assertSinErrores();
   });
 
+  test('edita un estudiante sin convertirlo en profesor', async ({ page }) => {
+    const consola = observarConsola(page);
+    const db = await prepararSesion(page, 'admin');
+    await page.goto('/admin/usuarios');
+
+    await page.getByRole('button', { name: 'Editar a Ana Torres' }).click();
+    const dialogo = page.getByRole('dialog', { name: 'Editar usuario' });
+    await expect(dialogo).toBeVisible();
+    const rol = dialogo.getByLabel('Rol', { exact: true });
+    await expect(rol).toHaveValue('estudiante');
+    await expect(rol).toBeDisabled();
+
+    await dialogo.getByLabel('Nombre').fill('Ana Torres Actualizada');
+    await dialogo.getByRole('button', { name: 'Guardar cambios' }).click();
+
+    await expect(page.getByText('Usuario actualizado.')).toBeVisible();
+    await expect(dialogo).toBeHidden();
+    const fila = page
+      .getByRole('region', { name: 'Usuarios del sistema' })
+      .getByRole('row', { name: /Ana Torres Actualizada/ });
+    await expect(fila).toContainText('Estudiante');
+    expect(db.usuarios.find((usuario) => usuario.id === 3)).toMatchObject({
+      nombre: 'Ana Torres Actualizada',
+      rol: 'estudiante',
+    });
+
+    consola.assertSinErrores();
+  });
+
   test('muestra error de carga y permite reintentar', async ({ page }) => {
     const db = await prepararSesion(page, 'admin');
     db.opciones.fallos['GET /usuarios'] = {
