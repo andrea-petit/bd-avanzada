@@ -1,3 +1,4 @@
+// Punto de entrada del cliente React (Vite).
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
