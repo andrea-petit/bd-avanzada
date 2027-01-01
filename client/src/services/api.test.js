@@ -109,7 +109,7 @@ describe('api', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
-        new Response(new Blob(['contenido']), {
+        new Response('contenido', {
           status: 200,
           headers: {
             'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
