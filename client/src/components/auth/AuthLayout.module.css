@@ -13,6 +13,61 @@
   isolation: isolate;
 }
 
+/* Intro móvil: los libros de la portada se muestran y se retiran de arriba hacia abajo */
+.introMovil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--esp-6);
+  background:
+    radial-gradient(circle at 82% 16%, color-mix(in srgb, var(--hoja) 70%, transparent), transparent 11rem),
+    linear-gradient(155deg, #D9C6F2 0%, #E9DEFA 48%, #D8EEE8 100%);
+  clip-path: inset(0 0 0 0);
+  pointer-events: none;
+  animation: cortinaIntro 2.2s var(--ease-salida) 0.25s both;
+}
+
+:global(:root[data-tema='oscuro']) .introMovil {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(211, 189, 240, 0.16), transparent 11rem),
+    linear-gradient(155deg, #2D254C 0%, #252143 48%, #1F3536 100%);
+}
+
+.introEscena {
+  width: 100%;
+  min-height: 0;
+  flex: none;
+  animation: entrarEscenaIntro 0.5s var(--ease-resorte) both;
+}
+
+@keyframes entrarEscenaIntro {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+
+@keyframes cortinaIntro {
+  0% {
+    clip-path: inset(0 0 0 0);
+  }
+
+  60% {
+    clip-path: inset(0 0 0 0);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  100% {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+.conIntro .tarjeta {
+  animation-delay: 1.9s;
+}
+
 .fondo {
   position: absolute;
   inset: 0;
@@ -471,6 +526,24 @@
 
   .tarjeta {
     padding: clamp(2rem, 4vw, 3rem);
+  }
+
+  .introMovil {
+    display: none;
+  }
+
+  .conIntro .tarjeta {
+    animation-delay: 80ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .introMovil {
+    display: none;
+  }
+
+  .conIntro .tarjeta {
+    animation-delay: 0ms;
   }
 }
 

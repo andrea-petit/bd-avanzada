@@ -2,9 +2,25 @@ import { BookOpen } from 'lucide-react';
 import { BotonTema } from '../ui/BotonTema.jsx';
 import styles from './AuthLayout.module.css';
 
-export function AuthLayout({ titulo, descripcion, children }) {
+export function AuthLayout({ titulo, descripcion, children, introMovil = false }) {
   return (
-    <main className={styles.pagina}>
+    <main className={`${styles.pagina} ${introMovil ? styles.conIntro : ''}`}>
+      {introMovil && (
+        <div className={styles.introMovil} aria-hidden="true">
+          <div className={`${styles.escena} ${styles.introEscena}`}>
+            <span className={styles.aroEscena} />
+            <span className={`${styles.destello} ${styles.destelloEscenaUno}`} />
+            <span className={`${styles.destello} ${styles.destelloEscenaDos}`} />
+            <span className={`${styles.destello} ${styles.destelloEscenaTres}`} />
+            <div className={styles.libros}>
+              <span className={`${styles.libro} ${styles.libroUno}`} />
+              <span className={`${styles.libro} ${styles.libroDos}`} />
+              <span className={`${styles.libro} ${styles.libroTres}`} />
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className={styles.fondo} aria-hidden="true">
         <span className={styles.orbeUno} />
         <span className={styles.orbeDos} />

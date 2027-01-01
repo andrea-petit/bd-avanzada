@@ -53,6 +53,7 @@ export function Login() {
     <AuthLayout
       titulo="Inicia sesión"
       descripcion="Entra con tu cédula o correo institucional para ver tus materias y tutorías."
+      introMovil
     >
       {motivo === 'sesion-expirada' && (
         <Alert tono="aviso" titulo="Tu sesión expiró.">
