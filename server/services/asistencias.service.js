@@ -179,7 +179,9 @@ const asistenciasService = {
       const usuariosPorCedula = new Map();
       for (const fila of filas) {
         if (!fila.cedula || usuariosPorCedula.has(fila.cedula)) continue;
-        const usuario = await usuariosModel.buscarPorCedula(fila.cedula, client);
+        // Se busca en formato normalizado para emparejar cédulas guardadas
+        // como "V-12345678" con las cédulas limpias ("12345678") del archivo.
+        const usuario = await usuariosModel.buscarPorCedulaNormalizada(fila.cedula, client);
         usuariosPorCedula.set(fila.cedula, usuario);
       }
 

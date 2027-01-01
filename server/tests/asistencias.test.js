@@ -365,7 +365,7 @@ describe('Asistencia', () => {
   it('importa asistencias con numero_corte y alerta manual en transacción', async () => {
     mockBase();
     const tx = mockTransaccion();
-    mock.method(usuariosModel, 'buscarPorCedula', async () => ({
+    mock.method(usuariosModel, 'buscarPorCedulaNormalizada', async () => ({
       id: 10,
       cedula: '111',
       nombre: 'Ana',
@@ -421,7 +421,7 @@ describe('Asistencia', () => {
   it('pre-carga estudiante pendiente si la cédula no existe en Excel', async () => {
     mockBase();
     mockTransaccion();
-    mock.method(usuariosModel, 'buscarPorCedula', async () => null);
+    mock.method(usuariosModel, 'buscarPorCedulaNormalizada', async () => null);
     const crearUsuario = mock.method(usuariosModel, 'crear', async (datos) => ({
       id: 30,
       ...datos,
@@ -460,6 +460,89 @@ describe('Asistencia', () => {
     assert.equal(crearUsuario.mock.calls[0].arguments[0].estado, 'pendiente');
     assert.equal(upsertMock.mock.calls[0].arguments[0].inscripcion_id, 40);
     assert.equal(upsertMock.mock.calls[0].arguments[0].alerta_manual_asistencia, false);
+  });
+
+  it('limpia el prefijo V- de la cédula al importar asistencias', async () => {
+    mockBase();
+    mockTransaccion();
+    const buscarNormalizada = mock.method(
+      usuariosModel,
+      'buscarPorCedulaNormalizada',
+      async () => ({
+        id: 10,
+        cedula: 'V-27096063',
+        nombre: 'Ana',
+        rol: 'estudiante',
+        estado: 'activo',
+      }),
+    );
+    mock.method(inscripcionesModel, 'buscarPorMateriaYEstudiante', async () => ({
+      id: 20,
+      materia_id: 1,
+      estudiante_id: 10,
+    }));
+    mock.method(asistenciasModel, 'upsertAsistencia', async (datos) => ({ id: 1, ...datos }));
+    mock.method(riesgoService, 'evaluarInscripciones', async () => ({
+      tutoriasCreadas: 0,
+      alertasCreadas: 0,
+    }));
+
+    const buffer = await crearWorkbookAsistencia([
+      {
+        cedula: 'V-27.096.063',
+        nombre: 'Ana',
+        fecha: '2026-03-10',
+        estado: 'presente',
+        numero_corte: 1,
+        alerta_manual_asistencia: 'NO',
+      },
+    ]);
+
+    const res = await request(app)
+      .post('/api/materias/1/importar/asistencia')
+      .set('Authorization', `Bearer ${profesorToken}`)
+      .attach('archivo', buffer, 'asistencia.xlsx');
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.preCargados, 0);
+    assert.deepEqual(buscarNormalizada.mock.calls[0].arguments.slice(0, 1), ['27096063']);
+  });
+
+  it('guarda la cédula sin prefijo V- al pre-cargar un estudiante nuevo', async () => {
+    mockBase();
+    mockTransaccion();
+    mock.method(usuariosModel, 'buscarPorCedulaNormalizada', async () => null);
+    const crearUsuario = mock.method(usuariosModel, 'crear', async (datos) => ({
+      id: 30,
+      ...datos,
+    }));
+    mock.method(inscripcionesModel, 'buscarPorMateriaYEstudiante', async () => null);
+    mock.method(inscripcionesModel, 'crear', async (datos) => ({ id: 40, ...datos }));
+    mock.method(asistenciasModel, 'upsertAsistencia', async (datos) => ({ id: 1, ...datos }));
+    mock.method(riesgoService, 'evaluarInscripciones', async () => ({
+      tutoriasCreadas: 0,
+      alertasCreadas: 0,
+    }));
+
+    const buffer = await crearWorkbookAsistencia([
+      {
+        cedula: 'V-30111222',
+        nombre: 'Nuevo Estudiante',
+        fecha: '2026-03-11',
+        estado: 'presente',
+        numero_corte: 1,
+        alerta_manual_asistencia: 'NO',
+      },
+    ]);
+
+    const res = await request(app)
+      .post('/api/materias/1/importar/asistencia')
+      .set('Authorization', `Bearer ${profesorToken}`)
+      .attach('archivo', buffer, 'asistencia.xlsx');
+
+    assert.equal(res.status, 200);
+    assert.equal(crearUsuario.mock.callCount(), 1);
+    assert.equal(crearUsuario.mock.calls[0].arguments[0].cedula, '30111222');
   });
 
   it('rechaza estado o fecha inválidos en Excel por fila y no guarda nada', async () => {

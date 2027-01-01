@@ -32,6 +32,17 @@ function texto(valor) {
   return String(v ?? '').trim();
 }
 
+/**
+ * Limpia la cédula de la importación de asistencias dejando solo el número,
+ * sin prefijo (V-, E-, ...), puntos ni espacios.
+ */
+function limpiarCedulaAsistencia(valor) {
+  const limpio = texto(valor).toUpperCase().replace(/[.\s]/g, '');
+  if (!limpio) return '';
+  const sinPrefijo = limpio.replace(/^[A-Z]+[-_]?/, '');
+  return /^\d+$/.test(sinPrefijo) ? sinPrefijo : limpio;
+}
+
 function numero(valor) {
   const v = valorCelda({ value: valor });
   if (v === '' || v === null || v === undefined) return null;
@@ -864,7 +875,7 @@ const excelService = {
       if (rowNumber === 1) return;
       if (filaSinDatos(row, columnasConDatos)) return;
 
-      const cedula = texto(row.getCell(encabezados.cedula).value);
+      const cedula = limpiarCedulaAsistencia(row.getCell(encabezados.cedula).value);
       const nombre = colNombre ? texto(row.getCell(colNombre).value) : '';
 
       const fechaCruda = valorCelda(row.getCell(encabezados.fecha));
