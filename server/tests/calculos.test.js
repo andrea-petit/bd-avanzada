@@ -4,6 +4,8 @@ import {
   notaEvalEscala,
   notaCorte,
   notaFinal,
+  esRI,
+  resultadoFinalCortes,
   resumenAsistencia,
 } from '../utils/calculos.js';
 
@@ -68,6 +70,80 @@ describe('Cálculos de notas y asistencia', () => {
       { nota_corte: null, ponderacion_corte: 25 },
     ]);
     assert.equal(resultado, 10);
+  });
+
+  it('reproduce la nota final del acta provisional del ejemplo (fila 13 => 14.27)', () => {
+    const cortes = [
+      {
+        numero_corte: 1,
+        ponderacion_corte: 25,
+        nota_corte: notaCorte(
+          [
+            { calificacion_obtenida: 17, nota_maxima: 20, ponderacion: 20 },
+            { calificacion_obtenida: 16, nota_maxima: 20, ponderacion: 20 },
+            { calificacion_obtenida: 19.8, nota_maxima: 20, ponderacion: 60 },
+          ],
+          20,
+        ).nota,
+      },
+      {
+        numero_corte: 2,
+        ponderacion_corte: 25,
+        nota_corte: notaCorte(
+          [
+            { calificacion_obtenida: 0, nota_maxima: 20, ponderacion: 60 },
+            { calificacion_obtenida: 18, nota_maxima: 20, ponderacion: 40 },
+          ],
+          20,
+        ).nota,
+      },
+      {
+        numero_corte: 3,
+        ponderacion_corte: 25,
+        nota_corte: notaCorte(
+          [
+            { calificacion_obtenida: 19, nota_maxima: 20, ponderacion: 60 },
+            { calificacion_obtenida: 0, nota_maxima: 20, ponderacion: 40 },
+          ],
+          20,
+        ).nota,
+      },
+      {
+        numero_corte: 4,
+        ponderacion_corte: 25,
+        nota_corte: notaCorte(
+          [
+            { calificacion_obtenida: 20, nota_maxima: 20, ponderacion: 60 },
+            { calificacion_obtenida: 20, nota_maxima: 20, ponderacion: 40 },
+          ],
+          20,
+        ).nota,
+      },
+    ];
+    assert.deepEqual(
+      cortes.map((corte) => corte.nota_corte),
+      [18.48, 7.2, 11.4, 20],
+    );
+    const resultado = resultadoFinalCortes(cortes, 20);
+    assert.equal(resultado.nota_final, 14.27);
+    assert.equal(resultado.es_ri, false);
+    assert.equal(resultado.estado_final, null);
+  });
+
+  it('marca RI cuando el corte 4 queda por debajo del 50% de la escala', () => {
+    const cortes = [
+      { numero_corte: 1, nota_corte: 18, ponderacion_corte: 25 },
+      { numero_corte: 2, nota_corte: 17, ponderacion_corte: 25 },
+      { numero_corte: 3, nota_corte: 19, ponderacion_corte: 25 },
+      { numero_corte: 4, nota_corte: 9.5, ponderacion_corte: 25 },
+    ];
+    assert.equal(esRI(cortes, 20), true);
+    assert.deepEqual(resultadoFinalCortes(cortes, 20), {
+      nota_final: 15.88,
+      es_ri: true,
+      estado_final: 'RI',
+    });
+    assert.equal(esRI([...cortes.slice(0, 3), { numero_corte: 4, nota_corte: 10, ponderacion_corte: 25 }], 20), false);
   });
 
   it('resumen de asistencia: 6 presentes, 2 ausentes, 1 justificado => 75% y 2 ausencias', () => {

@@ -4,6 +4,7 @@ import { auth } from '../middlewares/auth.js';
 import { requireRol } from '../middlewares/roles.js';
 import { validate } from '../middlewares/validate.js';
 import { crearUpload } from '../middlewares/upload.js';
+import { idParamSchema } from '../validators/common.validator.js';
 import { corteParamsSchema, guardarNotasSchema } from '../validators/notas.validator.js';
 
 const router = Router();
@@ -40,6 +41,15 @@ router.post(
   validate({ params: corteParamsSchema }),
   uploadXlsx,
   ctrl.importarNotas,
+);
+
+router.post(
+  '/:id/importar/notas-acta',
+  auth,
+  requireRol('admin', 'profesor'),
+  validate({ params: idParamSchema }),
+  uploadXlsx,
+  ctrl.importarNotasActa,
 );
 
 export default router;

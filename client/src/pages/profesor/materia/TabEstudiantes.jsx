@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { UserPlus, Users } from 'lucide-react';
+import { Upload, UserPlus, Users } from 'lucide-react';
 import { ESTADO_CUENTA, etiquetaDe } from '../../../components/dominio/etiquetas.js';
 import { Alert } from '../../../components/ui/Alert.jsx';
 import { Badge } from '../../../components/ui/Badge.jsx';
 import { Button } from '../../../components/ui/Button.jsx';
 import { EmptyState } from '../../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../../components/ui/ErrorState.jsx';
+import { FileDropzone } from '../../../components/ui/FileDropzone.jsx';
 import { Input } from '../../../components/ui/Input.jsx';
 import { Modal } from '../../../components/ui/Modal.jsx';
 import { Skeleton } from '../../../components/ui/Skeleton.jsx';
@@ -13,7 +14,12 @@ import { Tabla } from '../../../components/ui/Tabla.jsx';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { useResource } from '../../../hooks/useResource.js';
 import { api } from '../../../services/api.js';
-import { erroresDeCampos, mensajeDeError } from '../../../services/codigosError.js';
+import {
+  describirDetalleArchivo,
+  detallesDeError,
+  erroresDeCampos,
+  mensajeDeError,
+} from '../../../services/codigosError.js';
 import { formatearNota, formatearPorcentaje } from '../../../services/formato.js';
 import estilos from '../../../styles/paginas.module.css';
 
@@ -30,6 +36,12 @@ export function TabEstudiantes({ materia }) {
   const [errores, setErrores] = useState({});
   const [errorServidor, setErrorServidor] = useState(null);
   const [guardando, setGuardando] = useState(false);
+
+  const [modalImportar, setModalImportar] = useState(false);
+  const [archivo, setArchivo] = useState(null);
+  const [importando, setImportando] = useState(false);
+  const [errorImportacion, setErrorImportacion] = useState(null);
+  const [resultadoImportacion, setResultadoImportacion] = useState(null);
 
   function abrirModal() {
     setValores(VALORES_INICIALES);
@@ -69,6 +81,30 @@ export function TabEstudiantes({ materia }) {
     }
   }
 
+  function abrirImportar() {
+    setArchivo(null);
+    setErrorImportacion(null);
+    setModalImportar(true);
+  }
+
+  async function importarArchivo() {
+    if (!archivo || importando) return;
+    setImportando(true);
+    setErrorImportacion(null);
+    try {
+      const respuesta = await api.materias.importarInscripciones(materia.id, archivo);
+      setModalImportar(false);
+      setArchivo(null);
+      setResultadoImportacion(respuesta);
+      notificar('Lista de inscripción importada correctamente.');
+      recargar();
+    } catch (err) {
+      setErrorImportacion(err);
+    } finally {
+      setImportando(false);
+    }
+  }
+
   if (cargando && !estudiantes) {
     return (
       <div className="pila" aria-busy="true">
@@ -91,6 +127,11 @@ export function TabEstudiantes({ materia }) {
   }
 
   const lista = estudiantes ?? [];
+  const detallesImportacion = detallesDeError(errorImportacion)
+    .filter((detalle) => detalle.tipo === 'archivo')
+    .map(describirDetalleArchivo);
+  const visiblesImportacion = detallesImportacion.slice(0, 8);
+  const restantesImportacion = detallesImportacion.length - visiblesImportacion.length;
   const columnas = [
     { clave: 'estudiante', encabezado: 'Estudiante' },
     { clave: 'correo', encabezado: 'Correo' },
@@ -136,22 +177,49 @@ export function TabEstudiantes({ materia }) {
     <div className="pila">
       <div className={estilos.filaSeparada}>
         <h2 className={estilos.seccionTitulo}>Nómina</h2>
-        <Button iconoIzquierda={UserPlus} onClick={abrirModal}>
-          Inscribir estudiante
-        </Button>
+        <div className={estilos.tablaAcciones}>
+          <Button variante="secondary" iconoIzquierda={Upload} onClick={abrirImportar}>
+            Importar lista (PDF)
+          </Button>
+          <Button iconoIzquierda={UserPlus} onClick={abrirModal}>
+            Inscribir estudiante
+          </Button>
+        </div>
       </div>
+
+      {resultadoImportacion && (
+        <Alert tono="ok" titulo="Lista de inscripción importada.">
+          Se inscribieron {resultadoImportacion.inscritos}{' '}
+          {resultadoImportacion.inscritos === 1 ? 'estudiante' : 'estudiantes'} (
+          {resultadoImportacion.creados} {resultadoImportacion.creados === 1 ? 'nuevo' : 'nuevos'},{' '}
+          {resultadoImportacion.omitidos} {resultadoImportacion.omitidos === 1 ? 'omitido' : 'omitidos'}).
+          {Array.isArray(resultadoImportacion.advertencias) &&
+          resultadoImportacion.advertencias.length > 0 ? (
+            <ul className={estilos.listaSimple}>
+              {resultadoImportacion.advertencias.map((advertencia, indice) => (
+                <li key={indice}>{advertencia}</li>
+              ))}
+            </ul>
+          ) : null}
+        </Alert>
+      )}
 
       {lista.length === 0 ? (
         <EmptyState
           icono={Users}
           titulo="Aún no hay estudiantes en esta materia"
           accion={
-            <Button iconoIzquierda={UserPlus} onClick={abrirModal}>
-              Inscribir estudiante
-            </Button>
+            <div className={estilos.tablaAcciones}>
+              <Button variante="secondary" iconoIzquierda={Upload} onClick={abrirImportar}>
+                Importar lista (PDF)
+              </Button>
+              <Button iconoIzquierda={UserPlus} onClick={abrirModal}>
+                Inscribir estudiante
+              </Button>
+            </div>
           }
         >
-          Inscribe al primero con su cédula y nombre.
+          Inscribe al primero con su cédula y nombre, o importa la lista de inscripción en PDF.
         </EmptyState>
       ) : (
         <Tabla
@@ -162,6 +230,51 @@ export function TabEstudiantes({ materia }) {
           renderCelda={renderCelda}
         />
       )}
+
+      <Modal
+        abierto={modalImportar}
+        titulo="Importar lista de inscripción"
+        descripcion="Sube el PDF del acta de evaluación; los estudiantes quedarán registrados e inscritos en esta materia."
+        onCerrar={importando ? () => {} : () => setModalImportar(false)}
+      >
+        <div className="pila">
+          <FileDropzone
+            etiqueta="Lista de inscripción (PDF)"
+            ayuda="Archivo .pdf de hasta 5 MB con la lista de estudiantes de la materia."
+            accept=".pdf"
+            maxMB={5}
+            archivo={archivo}
+            onArchivo={setArchivo}
+            disabled={importando}
+          />
+          {errorImportacion && (
+            <Alert tono="peligro" titulo="No pudimos importar la lista.">
+              {visiblesImportacion.length > 0 ? (
+                <ul className={estilos.listaSimple}>
+                  {visiblesImportacion.map((detalle, indice) => (
+                    <li key={indice}>{detalle}</li>
+                  ))}
+                  {restantesImportacion > 0 && <li>y {restantesImportacion} errores más</li>}
+                </ul>
+              ) : (
+                mensajeDeError(errorImportacion)
+              )}
+            </Alert>
+          )}
+          <div className={estilos.modalPie}>
+            <Button
+              variante="secondary"
+              onClick={() => setModalImportar(false)}
+              disabled={importando}
+            >
+              Cancelar
+            </Button>
+            <Button onClick={importarArchivo} disabled={!archivo} cargando={importando}>
+              Importar lista
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         abierto={modalAbierto}

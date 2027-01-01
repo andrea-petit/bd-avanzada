@@ -59,10 +59,11 @@ export function DetalleMateria() {
 
   if (!data) return null;
 
-  const { materia, cortes: cortesBase, nota_final: notaFinal } = data;
+  const { materia, cortes: cortesBase, nota_final: notaFinal, estado_final: estadoFinal } = data;
   const cortes = [...(cortesBase ?? [])].sort(
     (a, b) => Number(a.numero_corte) - Number(b.numero_corte),
   );
+  const enRI = estadoFinal === 'RI';
   const enRiesgo = notaFinal != null && Number(notaFinal) < Number(materia.nota_aprobatoria);
   const hayCortesIncompletos = cortes.some((corte) => !corte.completa);
 
@@ -78,7 +79,9 @@ export function DetalleMateria() {
         <div className={estilos.heroDatos}>
           <p className={estilos.etiqueta}>Nota final</p>
           <div className={estilos.heroCifra}>
-            {notaFinal != null ? (
+            {enRI ? (
+              <p className={[estilos.cifraGrande, 'marcador marcadorNota'].join(' ')}>RI</p>
+            ) : notaFinal != null ? (
               <p
                 className={[estilos.cifraGrande, enRiesgo ? 'marcador marcadorNota' : '']
                   .filter(Boolean)
@@ -90,17 +93,25 @@ export function DetalleMateria() {
             ) : (
               <p className={estilos.cifraTexto}>Sin nota todavía</p>
             )}
-            {notaFinal != null &&
+            {enRI ? (
+              <Badge tono="peligro">RI</Badge>
+            ) : (
+              notaFinal != null &&
               (enRiesgo ? (
                 <Badge tono="peligro">En riesgo</Badge>
               ) : (
                 <Badge tono="ok">Aprobada</Badge>
-              ))}
+              ))
+            )}
           </div>
           <p>
             Apruebas con {materia.nota_aprobatoria} de {materia.escala_maxima}.
           </p>
-          {notaFinal == null ? (
+          {enRI ? (
+            <p className={estilos.ayuda}>
+              La nota final queda en RI porque el corte 4 no alcanzó el mínimo requerido.
+            </p>
+          ) : notaFinal == null ? (
             <p className={estilos.ayuda}>
               Se calcula cuando tengas al menos una evaluación calificada.
             </p>

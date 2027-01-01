@@ -90,6 +90,12 @@ export function TabNotas({ materia }) {
   const [errorImportacion, setErrorImportacion] = useState(null);
   const [resultadoImportacion, setResultadoImportacion] = useState(null);
 
+  const [modalActa, setModalActa] = useState(false);
+  const [archivoActa, setArchivoActa] = useState(null);
+  const [importandoActa, setImportandoActa] = useState(false);
+  const [errorActa, setErrorActa] = useState(null);
+  const [resultadoActa, setResultadoActa] = useState(null);
+
   useEffect(() => {
     setValores({});
     setErrores({});
@@ -252,6 +258,33 @@ export function TabNotas({ materia }) {
     }
   }
 
+  function abrirImportarActa() {
+    setArchivoActa(null);
+    setErrorActa(null);
+    setModalActa(true);
+  }
+
+  async function importarActaArchivo() {
+    if (!archivoActa || importandoActa) return;
+    setImportandoActa(true);
+    setErrorActa(null);
+    try {
+      const respuesta = await api.notas.importarActa(materia.id, archivoActa);
+      setModalActa(false);
+      setArchivoActa(null);
+      setResultadoActa(respuesta);
+      const tutorias = Number(respuesta?.riesgo?.tutoriasCreadas) || 0;
+      const alertas = Number(respuesta?.riesgo?.alertasCreadas) || 0;
+      if (tutorias > 0 || alertas > 0) refrescarContadores();
+      recargarProg();
+      recargarMatriz();
+    } catch (err) {
+      setErrorActa(err);
+    } finally {
+      setImportandoActa(false);
+    }
+  }
+
   function irAPestana(tab) {
     const siguientes = new URLSearchParams(searchParams);
     siguientes.set('tab', tab);
@@ -323,6 +356,11 @@ export function TabNotas({ materia }) {
     .map(describirDetalleArchivo);
   const visiblesImportacion = detallesImportacion.slice(0, 8);
   const restantesImportacion = detallesImportacion.length - visiblesImportacion.length;
+  const detallesActa = detallesDeError(errorActa)
+    .filter((detalle) => detalle.tipo === 'archivo')
+    .map(describirDetalleArchivo);
+  const visiblesActa = detallesActa.slice(0, 8);
+  const restantesActa = detallesActa.length - visiblesActa.length;
 
   return (
     <div className="pila">
@@ -356,7 +394,26 @@ export function TabNotas({ materia }) {
         <Button variante="secondary" iconoIzquierda={Upload} onClick={abrirImportar}>
           Importar Excel
         </Button>
+        <Button variante="secondary" iconoIzquierda={Upload} onClick={abrirImportarActa}>
+          Importar acta (Excel)
+        </Button>
       </div>
+
+      {resultadoActa && (
+        <Alert tono="ok" titulo="Acta de notas importada.">
+          Se importaron {resultadoActa.notasImportadas} notas en{' '}
+          {resultadoActa.porCorte?.length ?? 4} cortes (
+          {resultadoActa.estudiantesNuevos ?? 0} estudiantes nuevos,{' '}
+          {resultadoActa.inscripcionesCreadas ?? 0} inscripciones creadas).
+          {Array.isArray(resultadoActa.advertencias) && resultadoActa.advertencias.length > 0 ? (
+            <ul className={estilos.listaSimple}>
+              {resultadoActa.advertencias.map((advertencia, indice) => (
+                <li key={indice}>{advertencia}</li>
+              ))}
+            </ul>
+          ) : null}
+        </Alert>
+      )}
 
       {resultadoImportacion && (
         <Alert tono="ok" titulo="Importación completada.">
@@ -405,6 +462,51 @@ export function TabNotas({ materia }) {
           />
         </>
       )}
+
+      <Modal
+        abierto={modalActa}
+        titulo="Importar acta provisional de notas"
+        descripcion="Sube el acta de evaluación con los 4 cortes. Se procesarán todos los cortes y se respetarán sus ponderaciones."
+        onCerrar={importandoActa ? () => {} : () => setModalActa(false)}
+      >
+        <div className="pila">
+          <FileDropzone
+            etiqueta="Acta de notas (Excel)"
+            ayuda="Archivo .xlsx de hasta 5 MB con el acta provisional de los 4 cortes."
+            accept=".xlsx"
+            maxMB={5}
+            archivo={archivoActa}
+            onArchivo={setArchivoActa}
+            disabled={importandoActa}
+          />
+          {errorActa && (
+            <Alert tono="peligro" titulo="No pudimos importar el acta.">
+              {visiblesActa.length > 0 ? (
+                <ul className={estilos.listaSimple}>
+                  {visiblesActa.map((detalle, indice) => (
+                    <li key={indice}>{detalle}</li>
+                  ))}
+                  {restantesActa > 0 && <li>y {restantesActa} errores más</li>}
+                </ul>
+              ) : (
+                mensajeDeError(errorActa)
+              )}
+            </Alert>
+          )}
+          <div className={estilos.modalPie}>
+            <Button
+              variante="secondary"
+              onClick={() => setModalActa(false)}
+              disabled={importandoActa}
+            >
+              Cancelar
+            </Button>
+            <Button onClick={importarActaArchivo} disabled={!archivoActa} cargando={importandoActa}>
+              Importar acta
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         abierto={modalImportar}

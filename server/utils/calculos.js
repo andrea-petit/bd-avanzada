@@ -71,6 +71,29 @@ export function notaFinal(cortes = []) {
 }
 
 /**
+ * Regla RI del acta provisional: si la nota del corte 4 no alcanza el 50%
+ * de la escala máxima (2.5/5 puntos del acta, equivalente a menos de 10/20),
+ * la nota final queda en estado RI.
+ */
+export function esRI(cortes = [], escalaMaxima = 20) {
+  const lista = Array.isArray(cortes) ? cortes : [];
+  const corte4 = lista.find((corte) => Number(corte?.numero_corte) === 4);
+  if (!corte4 || !esNumeroValido(corte4.nota_corte)) return false;
+  const escala = esNumeroValido(escalaMaxima) ? Number(escalaMaxima) : 20;
+  return Number(corte4.nota_corte) < escala / 2;
+}
+
+export function resultadoFinalCortes(cortes = [], escalaMaxima = 20) {
+  const nota = notaFinal(cortes);
+  const ri = esRI(cortes, escalaMaxima);
+  return {
+    nota_final: nota,
+    es_ri: ri,
+    estado_final: ri ? 'RI' : null,
+  };
+}
+
+/**
  * Resumen de asistencia.
  * asistencias: [{ estado }] o ['presente', ...]
  */
@@ -103,5 +126,7 @@ export default {
   notaEvalEscala,
   notaCorte,
   notaFinal,
+  esRI,
+  resultadoFinalCortes,
   resumenAsistencia,
 };

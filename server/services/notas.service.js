@@ -5,13 +5,28 @@ import inscripcionesModel from '../models/inscripciones.model.js';
 import materiasModel from '../models/materias.model.js';
 import usuariosModel from '../models/usuarios.model.js';
 import excelService from './excel.service.js';
+import notasActaService, { normalizarTitulo } from './notasActa.service.js';
+import { claveCedula } from './inscripcionesPdf.service.js';
 import riesgoService from './riesgo.service.js';
 import { obtenerMateriaGestionable } from './materias.service.js';
-import { notaCorte, notaFinal } from '../utils/calculos.js';
+import { esRI, notaCorte, notaFinal } from '../utils/calculos.js';
 import { HttpError } from '../utils/httpError.js';
 
 function claveCalificacion(inscripcionId, evaluacionId) {
   return `${inscripcionId}:${evaluacionId}`;
+}
+
+function normalizarComparacion(valor) {
+  return String(valor ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+function redondear2(valor) {
+  return Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
 }
 
 const notasService = {
@@ -265,6 +280,7 @@ const notasService = {
         ponderacion_corte: corte.ponderacion_corte,
       })),
     );
+    const enRI = esRI(cortesResultado, materia.escala_maxima);
 
     return {
       materia: {
@@ -277,6 +293,7 @@ const notasService = {
       inscripcion_id: inscripcion.id,
       cortes: cortesResultado,
       nota_final: final,
+      estado_final: enRI ? 'RI' : null,
     };
   },
 
@@ -488,6 +505,352 @@ const notasService = {
         preCargados,
         notasActualizadas,
         riesgo,
+      };
+    } catch (err) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // No ocultar el error original.
+      }
+      if (err instanceof HttpError) throw err;
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  async importarNotasActa(materiaId, archivo, user) {
+    const materia = await obtenerMateriaGestionable(materiaId, user);
+    if (!archivo) {
+      throw new HttpError(
+        400,
+        'ARCHIVO_REQUERIDO',
+        'Debes adjuntar un archivo .xlsx en el campo "archivo"',
+      );
+    }
+
+    const { metadata, cortes: cortesActa, filas, errores } =
+      await notasActaService.parsearActaProvisionalNotas(archivo.buffer);
+    const erroresImportacion = [...errores];
+
+    if (filas.length === 0 && erroresImportacion.length === 0) {
+      erroresImportacion.push({
+        hoja: 'Acta',
+        fila: 2,
+        columna: '',
+        mensaje: 'El acta no contiene estudiantes',
+      });
+    }
+
+    if (erroresImportacion.length > 0) {
+      throw new HttpError(
+        400,
+        'IMPORTACION_INVALIDA',
+        'El archivo contiene errores de validación',
+        erroresImportacion,
+      );
+    }
+
+    const advertencias = [];
+    if (
+      metadata.materia &&
+      normalizarComparacion(metadata.materia) !== normalizarComparacion(materia.nombre)
+    ) {
+      advertencias.push(
+        `La materia del encabezado ("${metadata.materia}") no coincide con la materia actual ("${materia.nombre}").`,
+      );
+    }
+
+    const client = await db.connect();
+    try {
+      await client.query('BEGIN');
+
+      const [cortesExistentes, evaluacionesExistentes] = await Promise.all([
+        programacionModel.buscarCortesPorMateria(materiaId, client),
+        programacionModel.buscarEvaluacionesPorMateria(materiaId, client),
+      ]);
+      const cortePorNumero = new Map(
+        cortesExistentes.map((corte) => [Number(corte.numero_corte), corte]),
+      );
+      const evaluacionesPorCorte = new Map();
+      for (const evaluacion of evaluacionesExistentes) {
+        const corteId = Number(evaluacion.corte_id);
+        if (!evaluacionesPorCorte.has(corteId)) evaluacionesPorCorte.set(corteId, []);
+        evaluacionesPorCorte.get(corteId).push(evaluacion);
+      }
+
+      const mapaEvaluaciones = new Map();
+      const porCorte = [];
+      const erroresEstructura = [];
+
+      for (const corteActa of cortesActa) {
+        const numeroCorte = Number(corteActa.numero_corte);
+        let corte = cortePorNumero.get(numeroCorte);
+        if (!corte) {
+          corte = await programacionModel.crearCorte(
+            {
+              materia_id: materiaId,
+              numero_corte: numeroCorte,
+              nombre_corte: `Corte ${numeroCorte}`,
+              ponderacion_corte: Number(corteActa.ponderacion_corte || 25),
+            },
+            client,
+          );
+          cortePorNumero.set(numeroCorte, corte);
+        }
+
+        const ponderacionCorte = Number(corte.ponderacion_corte);
+        if (!(ponderacionCorte > 0)) {
+          erroresEstructura.push({
+            hoja: 'Acta',
+            fila: 0,
+            columna: `Corte ${numeroCorte}`,
+            mensaje: `La ponderación del corte ${numeroCorte} no es válida`,
+          });
+          continue;
+        }
+
+        const actividades = corteActa.actividades.map((actividad) => ({
+          ...actividad,
+          ponderacionSistema: redondear2(
+            (Number(actividad.peso_final) * 10000) / ponderacionCorte,
+          ),
+        }));
+        const suma = actividades.reduce(
+          (total, actividad) => total + actividad.ponderacionSistema,
+          0,
+        );
+        if (Math.abs(suma - 100) > 0.01) {
+          erroresEstructura.push({
+            hoja: 'Acta',
+            fila: 0,
+            columna: `Corte ${numeroCorte}`,
+            mensaje: `Las actividades del corte ${numeroCorte} no cubren el 100% de su ponderación (${ponderacionCorte}%): suman ${redondear2(suma)}%`,
+          });
+          continue;
+        }
+
+        const existentes = evaluacionesPorCorte.get(Number(corte.id)) ?? [];
+        if (existentes.length === 0) {
+          for (const actividad of actividades) {
+            const creada = await programacionModel.crearEvaluacion(
+              {
+                corte_id: Number(corte.id),
+                titulo: actividad.titulo,
+                ponderacion: actividad.ponderacionSistema,
+                nota_maxima: 20,
+              },
+              client,
+            );
+            mapaEvaluaciones.set(
+              `${numeroCorte}:${normalizarTitulo(actividad.titulo)}`,
+              creada,
+            );
+          }
+        } else {
+          const usadas = new Set();
+          for (const actividad of actividades) {
+            const tituloNormalizado = normalizarTitulo(actividad.titulo);
+            const candidata = existentes.find(
+              (evaluacion) =>
+                !usadas.has(evaluacion.id) &&
+                normalizarTitulo(evaluacion.titulo) === tituloNormalizado,
+            );
+            if (!candidata) {
+              erroresEstructura.push({
+                hoja: 'Acta',
+                fila: 0,
+                columna: `${actividad.titulo} (corte ${numeroCorte})`,
+                mensaje: `No existe la evaluación "${actividad.titulo}" en el corte ${numeroCorte} de la programación`,
+              });
+              continue;
+            }
+            usadas.add(candidata.id);
+            if (
+              Math.abs(Number(candidata.ponderacion) - actividad.ponderacionSistema) > 0.01
+            ) {
+              erroresEstructura.push({
+                hoja: 'Acta',
+                fila: 0,
+                columna: `${actividad.titulo} (corte ${numeroCorte})`,
+                mensaje: `La evaluación "${candidata.titulo}" tiene ponderación ${candidata.ponderacion}% y el acta indica ${actividad.ponderacionSistema}%`,
+              });
+              continue;
+            }
+            if (Math.abs(Number(candidata.nota_maxima) - 20) > 0.01) {
+              erroresEstructura.push({
+                hoja: 'Acta',
+                fila: 0,
+                columna: `${actividad.titulo} (corte ${numeroCorte})`,
+                mensaje: `La evaluación "${candidata.titulo}" tiene nota máxima ${candidata.nota_maxima} y el acta usa escala de 20`,
+              });
+              continue;
+            }
+            mapaEvaluaciones.set(
+              `${numeroCorte}:${tituloNormalizado}`,
+              candidata,
+            );
+          }
+
+          const sobrantes = existentes.filter((evaluacion) => !usadas.has(evaluacion.id));
+          if (sobrantes.length > 0) {
+            for (const evaluacion of sobrantes) {
+              erroresEstructura.push({
+                hoja: 'Acta',
+                fila: 0,
+                columna: `${evaluacion.titulo} (corte ${numeroCorte})`,
+                mensaje: `La evaluación "${evaluacion.titulo}" existe en el corte ${numeroCorte} pero no está en el acta`,
+              });
+            }
+          }
+        }
+
+        porCorte.push({
+          numero_corte: numeroCorte,
+          corte_id: Number(corte.id),
+          actividades: actividades.map((actividad) => ({
+            titulo: actividad.titulo,
+            ponderacion: actividad.ponderacionSistema,
+          })),
+          notasImportadas: 0,
+        });
+      }
+
+      if (erroresEstructura.length > 0) {
+        throw new HttpError(
+          400,
+          'IMPORTACION_INVALIDA',
+          'El acta no coincide con la programación de la materia',
+          erroresEstructura,
+        );
+      }
+
+      const usuariosPorClave = new Map();
+      const erroresNegocio = [];
+      for (const fila of filas) {
+        const clave = claveCedula(fila.cedula);
+        if (usuariosPorClave.has(clave)) continue;
+        const usuario = await usuariosModel.buscarPorCedulaNormalizada(fila.cedula, client);
+        usuariosPorClave.set(clave, usuario);
+        if (usuario && usuario.rol !== 'estudiante') {
+          erroresNegocio.push({
+            hoja: 'Acta',
+            fila: fila.fila,
+            columna: 'CEDULA',
+            mensaje: `La cédula ${fila.cedula} pertenece a un usuario que no es estudiante`,
+          });
+        }
+      }
+      if (erroresNegocio.length > 0) {
+        throw new HttpError(
+          400,
+          'IMPORTACION_INVALIDA',
+          'El archivo contiene errores de validación',
+          erroresNegocio,
+        );
+      }
+
+      let notasImportadas = 0;
+      let estudiantesNuevos = 0;
+      let inscripcionesCreadas = 0;
+      const inscripcionesAfectadas = new Set();
+      const inscripcionesPorClave = new Map();
+
+      for (const fila of filas) {
+        const clave = claveCedula(fila.cedula);
+        let usuario = usuariosPorClave.get(clave);
+        if (!usuario) {
+          usuario = await usuariosModel.crear(
+            {
+              cedula: fila.cedula,
+              nombre: fila.nombre,
+              correo: null,
+              password_hash: null,
+              rol: 'estudiante',
+              estado: 'pendiente',
+            },
+            client,
+          );
+          usuariosPorClave.set(clave, usuario);
+          estudiantesNuevos += 1;
+        }
+
+        let inscripcionId = inscripcionesPorClave.get(clave);
+        if (!inscripcionId) {
+          const existente = await inscripcionesModel.buscarPorMateriaYEstudiante(
+            materiaId,
+            usuario.id,
+            client,
+          );
+          if (existente) {
+            inscripcionId = existente.id;
+          } else {
+            const creada = await inscripcionesModel.crear(
+              { materia_id: materiaId, estudiante_id: usuario.id },
+              client,
+            );
+            inscripcionId = creada.id;
+            inscripcionesCreadas += 1;
+          }
+          inscripcionesPorClave.set(clave, inscripcionId);
+        }
+
+        if (fila.notas.length > 0) inscripcionesAfectadas.add(inscripcionId);
+
+        for (const nota of fila.notas) {
+          const evaluacion = mapaEvaluaciones.get(
+            `${Number(nota.numero_corte)}:${normalizarTitulo(nota.actividad)}`,
+          );
+          if (!evaluacion) {
+            erroresEstructura.push({
+              hoja: 'Acta',
+              fila: fila.fila,
+              columna: `${nota.actividad} (corte ${nota.numero_corte})`,
+              mensaje: 'No se encontró la evaluación correspondiente en la programación',
+            });
+            continue;
+          }
+          await notasModel.upsertCalificacion(
+            {
+              inscripcion_id: inscripcionId,
+              evaluacion_id: Number(evaluacion.id),
+              calificacion_obtenida: Number(nota.calificacion),
+            },
+            client,
+          );
+          notasImportadas += 1;
+          const resumen = porCorte.find(
+            (corte) => Number(corte.numero_corte) === Number(nota.numero_corte),
+          );
+          if (resumen) resumen.notasImportadas += 1;
+        }
+      }
+
+      if (erroresEstructura.length > 0) {
+        throw new HttpError(
+          400,
+          'IMPORTACION_INVALIDA',
+          'El acta contiene notas sin evaluación correspondiente',
+          erroresEstructura,
+        );
+      }
+
+      await client.query('COMMIT');
+
+      const idsAfectados = [...inscripcionesAfectadas];
+      const riesgo =
+        idsAfectados.length > 0
+          ? await riesgoService.evaluarInscripciones(materiaId, idsAfectados)
+          : { tutoriasCreadas: 0, alertasCreadas: 0 };
+
+      return {
+        notasImportadas,
+        estudiantesNuevos,
+        inscripcionesCreadas,
+        porCorte,
+        riesgo,
+        errores: [],
+        advertencias,
       };
     } catch (err) {
       try {

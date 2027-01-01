@@ -190,6 +190,11 @@ export const api = {
     eliminar: (id) => solicitar(`/materias/${id}`, { metodo: 'DELETE' }),
     estudiantes: (id, opciones) => solicitar(`/materias/${id}/estudiantes`, opciones),
     inscribir: (id, datos) => solicitar(`/materias/${id}/inscripciones`, { metodo: 'POST', body: datos }),
+    importarInscripciones: (id, archivo) =>
+      solicitar(`/materias/${id}/importar/inscripciones`, {
+        metodo: 'POST',
+        body: archivoMultipart(archivo),
+      }),
     evaluarRiesgo: (id) => solicitar(`/materias/${id}/evaluar-riesgo`, { metodo: 'POST' }),
   },
   programacion: {
@@ -213,6 +218,11 @@ export const api = {
       descargar(`/materias/${materiaId}/cortes/${corteId}/plantilla-notas`, opciones),
     importar: (materiaId, corteId, archivo) =>
       solicitar(`/materias/${materiaId}/cortes/${corteId}/importar/notas`, {
+        metodo: 'POST',
+        body: archivoMultipart(archivo),
+      }),
+    importarActa: (materiaId, archivo) =>
+      solicitar(`/materias/${materiaId}/importar/notas-acta`, {
         metodo: 'POST',
         body: archivoMultipart(archivo),
       }),

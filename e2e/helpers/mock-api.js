@@ -707,6 +707,34 @@ export async function instalarApiMock(page, db = crearDb(), opciones = {}) {
       return ok(db.nominas[id] ?? []);
     }
 
+    const matchImportarInscripciones = /^\/materias\/(\d+)\/importar\/inscripciones$/.exec(path);
+    if (matchImportarInscripciones && metodo === 'POST') {
+      const id = Number(matchImportarInscripciones[1]);
+      const materia = db.materias.find((item) => item.id === id);
+      if (!materia) return fail(404, 'MATERIA_NO_ENCONTRADA');
+      const nomina = db.nominas[id] ?? (db.nominas[id] = []);
+      if (!nomina.some((item) => item.cedula === 'V-30999888')) {
+        nomina.push({
+          inscripcion_id: db.siguienteId.inscripcion++,
+          estudiante_id: db.siguienteId.usuario++,
+          cedula: 'V-30999888',
+          nombre: 'Estudiante PDF',
+          correo: null,
+          estado: 'pendiente',
+          promedio: null,
+          porcentaje_asistencia: null,
+        });
+      }
+      return ok({
+        creados: 1,
+        inscritos: 2,
+        omitidos: 1,
+        errores: [],
+        advertencias: [],
+        metadata: { materia: materia.nombre },
+      });
+    }
+
     const matchInscripcion = /^\/materias\/(\d+)\/inscripciones$/.exec(path);
     if (matchInscripcion && metodo === 'POST') {
       const id = Number(matchInscripcion[1]);
@@ -806,6 +834,40 @@ export async function instalarApiMock(page, db = crearDb(), opciones = {}) {
         contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         headers: { 'content-disposition': 'attachment; filename="notas.xlsx"' },
         body: 'xlsx',
+      });
+    }
+
+    const matchImportarNotasActa = /^\/materias\/(\d+)\/importar\/notas-acta$/.exec(path);
+    if (matchImportarNotasActa && metodo === 'POST') {
+      const materiaId = Number(matchImportarNotasActa[1]);
+      const materia = db.materias.find((item) => item.id === materiaId);
+      if (!materia) return fail(404, 'MATERIA_NO_ENCONTRADA');
+      const programacion = db.programaciones[materiaId];
+      const nomina = db.nominas[materiaId] ?? [];
+      const estudiante = nomina[0];
+      if (estudiante && programacion) {
+        for (const corte of programacion.cortes) {
+          const evaluacion = corte.evaluaciones?.[0];
+          if (evaluacion) {
+            db.calificaciones[`${materiaId}:${corte.id}:${estudiante.inscripcion_id}:${evaluacion.id}`] = 17;
+          }
+        }
+      }
+      return ok({
+        notasImportadas: 4,
+        estudiantesNuevos: 0,
+        inscripcionesCreadas: 0,
+        porCorte: (programacion?.cortes ?? []).map((corte) => ({
+          numero_corte: corte.numero_corte,
+          actividades: (corte.evaluaciones ?? []).map((evaluacion) => ({
+            titulo: evaluacion.titulo,
+            ponderacion: evaluacion.ponderacion,
+          })),
+          notasImportadas: 1,
+        })),
+        riesgo: db.opciones.riesgoNotas,
+        errores: [],
+        advertencias: [],
       });
     }
 

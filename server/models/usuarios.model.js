@@ -11,6 +11,20 @@ const usuariosModel = {
     return rows[0] ?? null;
   },
 
+  async buscarPorCedulaNormalizada(cedula, client = db) {
+    const clave = String(cedula ?? '').replace(/\D/g, '');
+    if (!clave) return null;
+    const { rows } = await client.query(
+      `SELECT ${COLUMNAS_PUBLICAS}
+       FROM usuarios
+       WHERE regexp_replace(cedula, '[^0-9]', '', 'g') = $1
+       ORDER BY id ASC
+       LIMIT 1`,
+      [clave],
+    );
+    return rows[0] ?? null;
+  },
+
   async buscarPorIdentificador(identificador, client = db) {
     const { rows } = await client.query(
       `SELECT ${COLUMNAS_PUBLICAS}, password_hash

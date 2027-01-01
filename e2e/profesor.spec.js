@@ -127,6 +127,35 @@ test.describe('Profesor: panel y materias', () => {
     consola.assertSinErrores();
   });
 
+  test('importa la nómina desde un PDF y actualiza la tabla', async ({ page }) => {
+    const consola = observarConsola(page);
+    await prepararSesion(page, 'profesor');
+    await page.goto('/profesor/materias/10?tab=estudiantes');
+
+    await page.getByRole('button', { name: 'Importar lista (PDF)' }).click();
+    const dialogo = page.getByRole('dialog', { name: 'Importar lista de inscripción' });
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.getByRole('button', { name: 'Importar lista' })).toBeDisabled();
+
+    await dialogo.locator('input[type="file"]').setInputFiles({
+      name: 'lista.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4'),
+    });
+    await expect(dialogo.getByText('lista.pdf')).toBeVisible();
+    await dialogo.getByRole('button', { name: 'Importar lista' }).click();
+
+    await expect(dialogo).toBeHidden();
+    await expect(page.getByText('Lista de inscripción importada.')).toBeVisible();
+    await expect(
+      page.getByText('Se inscribieron 2 estudiantes (1 nuevo, 1 omitido).'),
+    ).toBeVisible();
+    const nomina = page.getByRole('region', { name: 'Estudiantes inscritos en la materia' });
+    await expect(nomina).toContainText('Estudiante PDF');
+
+    consola.assertSinErrores();
+  });
+
   test('el botón superior lleva al importador de programación', async ({ page }) => {
     const consola = observarConsola(page);
     await prepararSesion(page, 'profesor');
@@ -249,6 +278,34 @@ test.describe('Profesor: panel y materias', () => {
     ).toBeVisible();
     expect(db.calificaciones['10:1011:501:1014']).toBeUndefined();
     await expect(page.getByLabel('Parcial 1 de Ana Torres')).toHaveValue('');
+
+    consola.assertSinErrores();
+  });
+
+  test('importa el acta provisional de notas y actualiza la matriz', async ({ page }) => {
+    const consola = observarConsola(page);
+    await prepararSesion(page, 'profesor');
+    await page.goto('/profesor/materias/10?tab=notas');
+
+    await page.getByRole('button', { name: 'Importar acta (Excel)' }).click();
+    const dialogo = page.getByRole('dialog', { name: 'Importar acta provisional de notas' });
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.getByRole('button', { name: 'Importar acta' })).toBeDisabled();
+
+    await dialogo.locator('input[type="file"]').setInputFiles({
+      name: 'acta.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: Buffer.from('xlsx'),
+    });
+    await expect(dialogo.getByText('acta.xlsx')).toBeVisible();
+    await dialogo.getByRole('button', { name: 'Importar acta' }).click();
+
+    await expect(dialogo).toBeHidden();
+    await expect(page.getByText('Acta de notas importada.')).toBeVisible();
+    await expect(
+      page.getByText('Se importaron 4 notas en 4 cortes (0 estudiantes nuevos, 0 inscripciones creadas).'),
+    ).toBeVisible();
+    await expect(page.getByLabel('Parcial 1 de Ana Torres')).toHaveValue('17');
 
     consola.assertSinErrores();
   });

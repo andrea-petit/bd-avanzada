@@ -267,6 +267,14 @@ Asistencia:
 ausencias = COUNT(asistencias WHERE estado = 'ausente')
 ```
 
+**Regla RI (acta provisional UNEFA):** si el corte 4 tiene nota por debajo del 50%
+de la escala máxima (en escala 20: menos de 10/20, equivalente a los 2.5/5 puntos
+del acta), la **nota final queda en estado `RI`**. El sistema conserva la nota
+numérica calculada para el motor de riesgo y reportes, y expone además
+`estado_final: 'RI'` en las notas del estudiante para mostrarlo en la UI. La
+columna derivada `NOTA DEF` del Excel no se importa como número ni como texto:
+el estado RI se recalcula siempre a partir de las notas de las actividades.
+
 **Validaciones al guardar programación:**
 - 4 cortes por materia, `ponderacion_corte` suma 100 (±0.01).
 - Evaluaciones por corte: ponderaciones suman 100 (±0.01).
@@ -574,6 +582,23 @@ Validación: 4 cortes, ponderaciones de cortes = 100, evaluaciones por corte = 1
 - En cualquier importación (nómina, notas, asistencia) o alta manual: si la cédula no existe, crear `usuarios` (`rol='estudiante'`, `estado='pendiente'`, `nombre` del archivo) y la `inscripción` a la materia.
 - Si existe y no está inscrito, crear la inscripción.
 - No sobrescribir correo/contraseña de usuarios ya activos.
+
+### 10.5 Lista de inscripción PDF (acta UNEFA)
+
+- `POST /api/materias/:id/importar/inscripciones` (multipart `archivo`, `.pdf`, máx. 5 MB, admin/profesor dueño).
+- El parser (
+  `server/services/inscripcionesPdf.service.js`) extrae materia/profesor/sección/fecha y filas `N° | MATRICULA | NOMBRES Y APELLIDOS`; la cédula se toma de la matrícula (`2-2021-3026D-V-28687693` → `V-28687693`) y se normaliza sin puntos ni espacios.
+- Los estudiantes se crean pendientes y se inscriben en una transacción; si ya están inscritos se reportan como omitidos (idempotente); si la cédula pertenece a un no estudiante o el PDF tiene filas inválidas se hace rollback y se devuelve `400 IMPORTACION_INVALIDA` con detalle por fila.
+- La materia del encabezado se compara con la materia destino: si no coincide se devuelve una advertencia no bloqueante.
+
+### 10.6 Acta provisional de notas (4 cortes)
+
+- `POST /api/materias/:id/importar/notas-acta` (multipart `archivo`, `.xlsx`, máx. 5 MB, admin/profesor dueño).
+- El parser (
+  `server/services/notasActa.service.js`) detecta la hoja por estructura (no por nombre), los 4 cortes (25% cada uno) y pares actividad/peso de la fila de encabezados; convierte el peso del acta (fracción del final) a porcentaje dentro del corte: `ponderacion_sistema = peso_final * 10000 / ponderacion_corte` (con 25%: 0.05 → 20%, 0.10 → 40%, 0.15 → 60%). Ignora columnas derivadas (
+  `Acum corte*`, `Ptos corte*`, `Acum Todos cortes`, `NOTA DEF`) y celdas vacías (no borran notas existentes).
+- Si la materia no tiene cortes se crean 4 cortes con ponderación 25%; si ya tiene evaluaciones en un corte se reutilizan solo si coinciden por título normalizado, ponderación y nota máxima 20; si no coinciden se devuelve error claro sin sobrescribir la programación.
+- Sube todas las notas en una transacción, pre-carga/inscribe estudiantes por cédula normalizada si hace falta y luego ejecuta la evaluación de riesgo de las inscripciones afectadas.
 
 ---
 

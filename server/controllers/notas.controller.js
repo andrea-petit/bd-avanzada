@@ -62,6 +62,19 @@ export async function importarNotas(req, res, next) {
   }
 }
 
+export async function importarNotasActa(req, res, next) {
+  try {
+    const data = await notasService.importarNotasActa(
+      Number(req.params.id),
+      req.file,
+      req.user,
+    );
+    res.json({ ok: true, data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function obtenerMisNotas(req, res, next) {
   try {
     const data = await notasService.obtenerNotasEstudiante(Number(req.params.id), req.user);
