@@ -41,6 +41,14 @@ export function Login() {
         typeof desde === 'string' && desde.startsWith('/') && !desde.startsWith('//')
           ? desde
           : inicioPorRol(usuario.rol);
+      try {
+        sessionStorage.setItem(
+          'tutoria.bienvenida',
+          JSON.stringify({ nombre: usuario?.nombre ?? '' }),
+        );
+      } catch {
+        // Si no hay almacenamiento, la animación simplemente no se muestra.
+      }
       navegar(destino, { replace: true });
     } catch (err) {
       setError(err);

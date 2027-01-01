@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../../context/AuthContext.jsx';
 import { api } from '../../services/api.js';
 import { BotonTema } from '../ui/BotonTema.jsx';
+import { BienvenidaOverlay } from './BienvenidaOverlay.jsx';
 import { MenuCuenta } from './MenuCuenta.jsx';
 import styles from './AppShell.module.css';
 
@@ -44,6 +45,18 @@ const CONTEXTO_PREDETERMINADO = {
 };
 
 const CLAVE_BARRA = 'tutoria.barra-plegada';
+const CLAVE_BIENVENIDA = 'tutoria.bienvenida';
+
+function leerBienvenida() {
+  try {
+    const valor = sessionStorage.getItem(CLAVE_BIENVENIDA);
+    if (!valor) return null;
+    sessionStorage.removeItem(CLAVE_BIENVENIDA);
+    return JSON.parse(valor);
+  } catch {
+    return null;
+  }
+}
 
 function leerBarraPlegada() {
   try {
@@ -62,6 +75,7 @@ export function AppShell() {
   const ubicacion = useLocation();
   const [contadores, setContadores] = useState({ tutorias: 0, alertas: 0 });
   const [plegada, setPlegada] = useState(leerBarraPlegada);
+  const [bienvenida, setBienvenida] = useState(leerBienvenida);
   const primeraRuta = useRef(true);
   const destinos = NAVEGACION[usuario.rol] ?? [];
 
@@ -96,6 +110,12 @@ export function AppShell() {
   useEffect(() => {
     refrescarContadores();
   }, [refrescarContadores]);
+
+  useEffect(() => {
+    if (!bienvenida) return undefined;
+    const temporizador = window.setTimeout(() => setBienvenida(null), 2100);
+    return () => window.clearTimeout(temporizador);
+  }, [bienvenida]);
 
   useEffect(() => {
     function refrescarSiVisible() {
@@ -227,6 +247,8 @@ export function AppShell() {
       <nav aria-label="Navegación principal" className={styles.navInferior}>
         {renderizarDestinos()}
       </nav>
+
+      {bienvenida && <BienvenidaOverlay nombre={bienvenida.nombre} />}
     </div>
   );
 }

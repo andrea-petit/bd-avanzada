@@ -61,6 +61,26 @@ test.describe('Autenticación y acceso', () => {
     });
   }
 
+  test('muestra la animación de bienvenida al iniciar sesión y luego desaparece', async ({
+    page,
+  }) => {
+    const consola = observarConsola(page);
+    await prepararPagina(page);
+    await page.goto('/login');
+    await page.getByLabel('Cédula o correo').fill(CREDENCIALES.estudiante.identificador);
+    await page.getByLabel('Contraseña', { exact: true }).fill(CREDENCIALES.estudiante.password);
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+
+    await expect(page).toHaveURL(/\/estudiante\/materias$/);
+    const bienvenida = page.getByRole('status').filter({ hasText: /Bienvenido/ });
+    await expect(bienvenida).toBeVisible();
+    await expect(bienvenida).toContainText('Ana');
+    await expect(page.getByRole('heading', { level: 1, name: 'Hola, Ana' })).toBeVisible();
+    await expect(bienvenida).toHaveCount(0, { timeout: 5000 });
+
+    consola.assertSinErrores();
+  });
+
   test('el menú de cuenta cierra sesión y limpia el token', async ({ page }) => {
     await prepararSesion(page, 'profesor');
     await page.goto('/profesor/materias');

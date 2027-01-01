@@ -22,8 +22,8 @@
   place-items: center;
   padding: var(--esp-6);
   background:
-    radial-gradient(circle at 82% 16%, color-mix(in srgb, var(--hoja) 70%, transparent), transparent 11rem),
-    linear-gradient(155deg, #D9C6F2 0%, #E9DEFA 48%, #D8EEE8 100%);
+    radial-gradient(circle at 82% 16%, color-mix(in srgb, var(--hoja) 76%, transparent), transparent 11rem),
+    linear-gradient(155deg, #C9ADF2 0%, #E3D0FB 48%, #B2E6D6 100%);
   clip-path: inset(0 0 0 0);
   pointer-events: none;
   animation: cortinaIntro 2.2s var(--ease-salida) 0.25s both;
@@ -196,8 +196,8 @@
   border: 1px solid color-mix(in srgb, var(--hoja) 70%, transparent);
   border-radius: 38px;
   background:
-    radial-gradient(circle at 82% 16%, color-mix(in srgb, var(--hoja) 70%, transparent), transparent 11rem),
-    linear-gradient(155deg, #D9C6F2 0%, #E9DEFA 48%, #D8EEE8 100%);
+    radial-gradient(circle at 82% 16%, color-mix(in srgb, var(--hoja) 76%, transparent), transparent 11rem),
+    linear-gradient(155deg, #C9ADF2 0%, #E3D0FB 48%, #B2E6D6 100%);
   color: #171A2B;
   box-shadow: var(--sombra-hero);
   overflow: hidden;

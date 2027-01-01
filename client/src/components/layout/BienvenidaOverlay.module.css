@@ -1,0 +1,231 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-5);
+  padding: var(--esp-6);
+  background:
+    radial-gradient(circle at 82% 16%, rgba(255, 255, 255, 0.72), transparent 12rem),
+    linear-gradient(155deg, #c9adf2 0%, #e3d0fb 48%, #b2e6d6 100%);
+  color: #171a2b;
+  clip-path: inset(0 0 0 0);
+  pointer-events: none;
+  animation: cortinaBienvenida 2.1s var(--ease-salida) both;
+}
+
+:global(:root[data-tema='oscuro']) .overlay {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(211, 189, 240, 0.2), transparent 12rem),
+    linear-gradient(155deg, #2d254c 0%, #252143 48%, #1f3536 100%);
+  color: #f5f2ff;
+}
+
+.escena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  width: 100%;
+  animation: entrarEscenaBienvenida 0.55s var(--ease-resorte) both;
+}
+
+.aro {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(72%, 300px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.64);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.58),
+    rgba(255, 255, 255, 0.14) 62%,
+    transparent 72%
+  );
+  transform: translate(-50%, -50%);
+}
+
+.destello {
+  position: absolute;
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  opacity: 0.85;
+  animation: destellarBienvenida 2.2s var(--ease-entrada) infinite alternate;
+}
+
+.destelloUno {
+  top: 10%;
+  left: 16%;
+}
+
+.destelloDos {
+  top: 18%;
+  right: 15%;
+  width: 15px;
+  height: 15px;
+  background: #ffe08a;
+  animation-delay: 0.35s;
+}
+
+.destelloTres {
+  bottom: 16%;
+  right: 8%;
+  width: 12px;
+  height: 12px;
+  animation-delay: 0.7s;
+}
+
+@keyframes destellarBienvenida {
+  from {
+    transform: scale(0.7) rotate(0deg);
+    opacity: 0.35;
+  }
+
+  to {
+    transform: scale(1.15) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+.libros {
+  position: relative;
+  width: 220px;
+  height: 200px;
+  transform: rotate(-5deg);
+  animation: flotarLibrosBienvenida 2.4s var(--ease-entrada) infinite alternate;
+  filter: drop-shadow(0 26px 24px rgba(35, 45, 95, 0.28));
+}
+
+@keyframes flotarLibrosBienvenida {
+  from {
+    transform: translateY(5px) rotate(-6deg);
+  }
+
+  to {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+}
+
+.libro {
+  position: absolute;
+  left: 50%;
+  display: block;
+  height: 46px;
+  border-radius: 11px 18px 18px 11px;
+  transform: translateX(-50%);
+  box-shadow:
+    inset 0 -6px 0 rgba(20, 35, 80, 0.14),
+    inset 0 4px 0 rgba(255, 255, 255, 0.24);
+}
+
+.libro::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  bottom: 6px;
+  width: 14px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(180deg, #ffffff 0 3px, #dfe5f4 3px 5px);
+  box-shadow: inset 0 0 0 1px rgba(35, 55, 110, 0.08);
+}
+
+.libroUno {
+  bottom: 10px;
+  z-index: 1;
+  width: 208px;
+  background: linear-gradient(135deg, #6da5f0 0%, #3f75d0 100%);
+}
+
+.libroDos {
+  bottom: 62px;
+  z-index: 2;
+  left: 47%;
+  width: 188px;
+  background: linear-gradient(135deg, #ffffff 0%, #d9e5f8 100%);
+  box-shadow:
+    inset 12px 0 0 #4f87df,
+    inset 0 -6px 0 rgba(60, 90, 150, 0.12);
+}
+
+.libroTres {
+  bottom: 114px;
+  z-index: 3;
+  left: 45%;
+  width: 166px;
+  background: linear-gradient(135deg, #7fb2f3 0%, #4c84db 100%);
+}
+
+.texto {
+  margin: 0;
+  font-family: var(--fuente-display);
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-align: center;
+  animation: entrarTextoBienvenida 0.55s var(--ease-resorte) 0.15s both;
+}
+
+@keyframes entrarEscenaBienvenida {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+
+@keyframes entrarTextoBienvenida {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes cortinaBienvenida {
+  0% {
+    clip-path: inset(0 0 0 0);
+  }
+
+  65% {
+    clip-path: inset(0 0 0 0);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  100% {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+@media (max-width: 420px) {
+  .libros {
+    width: 190px;
+    height: 176px;
+  }
+
+  .libroUno {
+    width: 180px;
+  }
+
+  .libroDos {
+    width: 162px;
+  }
+
+  .libroTres {
+    width: 144px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    display: none;
+  }
+}

@@ -4,48 +4,48 @@
   /* Marca: tinta azul noche, lavanda, menta y mantequilla */
   --primario: #171A2B;
   --primario-600: #2B3050;
-  --primario-suave: #ECE6F6;
+  --primario-suave: #E4DEFA;
   --secundario: #FFFFFF;
-  --terciario: #D9578E;
-  --terciario-hover: #C23F78;
-  --terciario-suave: #FBE8F1;
-  --terciario-texto: #9C2E60;
+  --terciario: #E23D8A;
+  --terciario-hover: #C42A73;
+  --terciario-suave: #FFD7E9;
+  --terciario-texto: #9A1E58;
   --extra: #1B1E34;
   --extra-hover: #2E3352;
-  --extra-suave: #ECE9F5;
+  --extra-suave: #E4DEFA;
   --extra-texto: #2E2A5B;
-  --extra-borde: #D4CCE8;
+  --extra-borde: #C6B8E8;
 
-  /* Pasarela pastel de la referencia */
-  --menta: #D9EFE8;
-  --menta-fuerte: #BFE3D8;
-  --menta-texto: #1F5C4D;
-  --lavanda: #E7D9F8;
-  --lavanda-fuerte: #D3BDF0;
-  --lavanda-texto: #4A3178;
-  --mantequilla: #FFE8AD;
-  --mantequilla-fuerte: #FFD97A;
-  --mantequilla-texto: #6B4A00;
-  --cielo: #D8E9F7;
-  --cielo-fuerte: #BBD9F2;
-  --cielo-texto: #284C75;
-  --rosa-pastel: #F9DCE8;
+  /* Pasarela pastel viva de la referencia */
+  --menta: #B5E9D8;
+  --menta-fuerte: #83D7C0;
+  --menta-texto: #0E5B48;
+  --lavanda: #DCC7FA;
+  --lavanda-fuerte: #C2A0F2;
+  --lavanda-texto: #45257F;
+  --mantequilla: #FFE08A;
+  --mantequilla-fuerte: #FFC84A;
+  --mantequilla-texto: #6B4300;
+  --cielo: #B8DEFA;
+  --cielo-fuerte: #85C8F5;
+  --cielo-texto: #1B4B82;
+  --rosa-pastel: #FFC2DA;
 
   /* Papel, tinta y marcador */
-  --papel: #EDE8F5;
+  --papel: #EAE2FA;
   --hoja: #FFFFFF;
-  --hoja-hundida: #F6F3FB;
+  --hoja-hundida: #F3EDFC;
   --tinta: #171A2B;
-  --tinta-suave: #565A73;
-  --tinta-tenue: #767A92;
-  --borde: #E2DAEE;
-  --borde-fuerte: #C9BEDD;
+  --tinta-suave: #4D506B;
+  --tinta-tenue: #6A6D88;
+  --borde: #D3C4EC;
+  --borde-fuerte: #B3A0DA;
 
   --cobalto: #2E2A5B;
   --cobalto-hover: #1C193C;
-  --cobalto-suave: #EEE9FA;
+  --cobalto-suave: #E4DEFA;
   --cobalto-texto: #3B3273;
-  --cobalto-borde: #D8CDF0;
+  --cobalto-borde: #C2B1E6;
   --marcador: #FF3D8B;
   --marcador-texto: #171A2B;
 
@@ -55,29 +55,29 @@
   --boton-primario-texto: #FFFFFF;
 
   /* Estados */
-  --ok: #1E6B57;
-  --ok-bg: #E2F4EE;
-  --ok-borde: #BFE3D8;
+  --ok: #157A5E;
+  --ok-bg: #D3F3E8;
+  --ok-borde: #9FE0CA;
   --aviso: #7A5200;
-  --aviso-bg: #FFF2D6;
-  --aviso-borde: #F5DDA4;
-  --peligro: #A13333;
-  --peligro-bg: #FCE8E8;
-  --peligro-borde: #F3C6C6;
+  --aviso-bg: #FFE9B8;
+  --aviso-borde: #F7CE6B;
+  --peligro: #A62B2B;
+  --peligro-bg: #FFDADA;
+  --peligro-borde: #F4A9A9;
   --peligro-solido: #B83A3A;
   --peligro-solido-hover: #9E2F2F;
-  --ia: #52358A;
-  --ia-bg: #F0E9FA;
-  --ia-borde: #DDCFF2;
+  --ia: #4A2B8A;
+  --ia-bg: #E9DDFB;
+  --ia-borde: #CFB8F2;
 
-  --foco: #6A4BC4;
+  --foco: #5B35C7;
   --velo: rgba(23, 26, 43, 0.46);
 
   /* Fondo y brillos decorativos */
-  --fondo-brillo-1: rgba(208, 184, 240, 0.55);
-  --fondo-brillo-2: rgba(191, 227, 216, 0.5);
-  --hero-fondo: linear-gradient(135deg, #DFCFF4 0%, #EFE6FA 48%, #D9EFE8 100%);
-  --hero-brillo: rgba(255, 255, 255, 0.72);
+  --fondo-brillo-1: rgba(190, 160, 240, 0.72);
+  --fondo-brillo-2: rgba(131, 215, 192, 0.62);
+  --hero-fondo: linear-gradient(135deg, #C9ADF2 0%, #E3D0FB 48%, #B2E6D6 100%);
+  --hero-brillo: rgba(255, 255, 255, 0.78);
 
   /* Tipografía */
   --fuente-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
@@ -117,11 +117,11 @@
   --radio-pildora: 999px;
 
   /* Sombras suaves con tinte lavanda */
-  --sombra-barra: 0 10px 30px -20px rgba(48, 36, 86, 0.35);
-  --sombra-flotante: 0 4px 10px rgba(48, 36, 86, 0.06), 0 28px 60px -22px rgba(48, 36, 86, 0.36);
-  --sombra-tarjeta: 0 18px 40px -28px rgba(48, 36, 86, 0.32);
-  --sombra-hero: 0 28px 60px -38px rgba(48, 36, 86, 0.38);
-  --sombra-pastel: 0 16px 34px -24px rgba(48, 36, 86, 0.36);
+  --sombra-barra: 0 10px 30px -20px rgba(70, 40, 130, 0.42);
+  --sombra-flotante: 0 4px 10px rgba(70, 40, 130, 0.08), 0 28px 60px -22px rgba(70, 40, 130, 0.42);
+  --sombra-tarjeta: 0 18px 40px -28px rgba(70, 40, 130, 0.38);
+  --sombra-hero: 0 28px 60px -38px rgba(70, 40, 130, 0.44);
+  --sombra-pastel: 0 16px 34px -24px rgba(70, 40, 130, 0.42);
 
   /* Capas */
   --z-barra: 20;
