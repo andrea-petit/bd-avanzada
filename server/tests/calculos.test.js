@@ -10,12 +10,12 @@ import {
 } from '../utils/calculos.js';
 
 describe('Cálculos de notas y asistencia', () => {
-  it('calcula 3 evaluaciones 30/30/40 con notas 15, 10, 18 sobre 20 => 14.7', () => {
+  it('calcula 3 evaluaciones 7.5/7.5/10 (total 25 del corte) con notas 15, 10, 18 sobre 20 => 14.7', () => {
     const resultado = notaCorte(
       [
-        { calificacion_obtenida: 15, nota_maxima: 20, ponderacion: 30 },
-        { calificacion_obtenida: 10, nota_maxima: 20, ponderacion: 30 },
-        { calificacion_obtenida: 18, nota_maxima: 20, ponderacion: 40 },
+        { calificacion_obtenida: 15, nota_maxima: 20, ponderacion: 7.5 },
+        { calificacion_obtenida: 10, nota_maxima: 20, ponderacion: 7.5 },
+        { calificacion_obtenida: 18, nota_maxima: 20, ponderacion: 10 },
       ],
       20,
     );
@@ -32,9 +32,9 @@ describe('Cálculos de notas y asistencia', () => {
     // Evaluaciones con ponderaciones 30, 30 y 40; solo las dos primeras calificadas.
     const resultado = notaCorte(
       [
-        { calificacion_obtenida: 15, nota_maxima: 20, ponderacion: 30 },
-        { calificacion_obtenida: 10, nota_maxima: 20, ponderacion: 30 },
-        { calificacion_obtenida: null, nota_maxima: 20, ponderacion: 40 },
+        { calificacion_obtenida: 15, nota_maxima: 20, ponderacion: 7.5 },
+        { calificacion_obtenida: 10, nota_maxima: 20, ponderacion: 7.5 },
+        { calificacion_obtenida: null, nota_maxima: 20, ponderacion: 10 },
       ],
       20,
     );
@@ -46,7 +46,7 @@ describe('Cálculos de notas y asistencia', () => {
 
   it('devuelve nota null si no hay evaluaciones calificadas', () => {
     const resultado = notaCorte(
-      [{ calificacion_obtenida: null, nota_maxima: 20, ponderacion: 100 }],
+      [{ calificacion_obtenida: null, nota_maxima: 20, ponderacion: 25 }],
       20,
     );
     assert.equal(resultado.nota, null);
@@ -79,9 +79,9 @@ describe('Cálculos de notas y asistencia', () => {
         ponderacion_corte: 25,
         nota_corte: notaCorte(
           [
-            { calificacion_obtenida: 17, nota_maxima: 20, ponderacion: 20 },
-            { calificacion_obtenida: 16, nota_maxima: 20, ponderacion: 20 },
-            { calificacion_obtenida: 19.8, nota_maxima: 20, ponderacion: 60 },
+            { calificacion_obtenida: 17, nota_maxima: 20, ponderacion: 5 },
+            { calificacion_obtenida: 16, nota_maxima: 20, ponderacion: 5 },
+            { calificacion_obtenida: 19.8, nota_maxima: 20, ponderacion: 15 },
           ],
           20,
         ).nota,
@@ -91,8 +91,8 @@ describe('Cálculos de notas y asistencia', () => {
         ponderacion_corte: 25,
         nota_corte: notaCorte(
           [
-            { calificacion_obtenida: 0, nota_maxima: 20, ponderacion: 60 },
-            { calificacion_obtenida: 18, nota_maxima: 20, ponderacion: 40 },
+            { calificacion_obtenida: 0, nota_maxima: 20, ponderacion: 15 },
+            { calificacion_obtenida: 18, nota_maxima: 20, ponderacion: 10 },
           ],
           20,
         ).nota,
@@ -102,8 +102,8 @@ describe('Cálculos de notas y asistencia', () => {
         ponderacion_corte: 25,
         nota_corte: notaCorte(
           [
-            { calificacion_obtenida: 19, nota_maxima: 20, ponderacion: 60 },
-            { calificacion_obtenida: 0, nota_maxima: 20, ponderacion: 40 },
+            { calificacion_obtenida: 19, nota_maxima: 20, ponderacion: 15 },
+            { calificacion_obtenida: 0, nota_maxima: 20, ponderacion: 10 },
           ],
           20,
         ).nota,
@@ -113,8 +113,8 @@ describe('Cálculos de notas y asistencia', () => {
         ponderacion_corte: 25,
         nota_corte: notaCorte(
           [
-            { calificacion_obtenida: 20, nota_maxima: 20, ponderacion: 60 },
-            { calificacion_obtenida: 20, nota_maxima: 20, ponderacion: 40 },
+            { calificacion_obtenida: 20, nota_maxima: 20, ponderacion: 15 },
+            { calificacion_obtenida: 20, nota_maxima: 20, ponderacion: 10 },
           ],
           20,
         ).nota,

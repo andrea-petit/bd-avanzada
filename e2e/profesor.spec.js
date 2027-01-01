@@ -282,6 +282,20 @@ test.describe('Profesor: panel y materias', () => {
     consola.assertSinErrores();
   });
 
+  test('descarga las notas del corte en PDF', async ({ page }) => {
+    const consola = observarConsola(page);
+    await prepararSesion(page, 'profesor');
+    await page.goto('/profesor/materias/10?tab=notas');
+
+    const [descarga] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Descargar PDF' }).click(),
+    ]);
+    expect(descarga.suggestedFilename()).toMatch(/^notas-.*-corte-\d+\.pdf$/);
+
+    consola.assertSinErrores();
+  });
+
   test('importa el acta provisional de notas y actualiza la matriz', async ({ page }) => {
     const consola = observarConsola(page);
     await prepararSesion(page, 'profesor');

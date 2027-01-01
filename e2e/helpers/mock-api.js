@@ -43,7 +43,7 @@ function crearProgramacion(materiaId) {
           {
             id: base + 4,
             titulo: `Parcial ${numero}`,
-            ponderacion: 100,
+            ponderacion: 25,
             nota_maxima: 20,
             tema_ids: [base + 2, base + 3],
           },
@@ -402,11 +402,14 @@ function resumenCorte(evaluaciones) {
   if (calificadas.length === 0) {
     return { nota: null, completa: false, calificadas: 0 };
   }
-  const nota = calificadas.reduce(
-    (total, item) =>
-      total + Number(item.calificacion_obtenida) * (Number(item.ponderacion) / 100),
-    0,
-  );
+  const peso = calificadas.reduce((total, item) => total + Number(item.ponderacion ?? 0), 0);
+  const nota =
+    peso > 0
+      ? calificadas.reduce(
+          (total, item) => total + Number(item.calificacion_obtenida) * Number(item.ponderacion),
+          0,
+        ) / peso
+      : 0;
   return {
     nota: redondear(nota),
     completa: calificadas.length === evaluaciones.length && evaluaciones.length > 0,
@@ -653,6 +656,14 @@ export async function instalarApiMock(page, db = crearDb(), opciones = {}) {
       return ok(usuario);
     }
 
+    if (matchUsuario && metodo === 'DELETE') {
+      const id = Number(matchUsuario[1]);
+      const usuario = db.usuarios.find((item) => item.id === id);
+      if (!usuario) return fail(404, 'USUARIO_NO_ENCONTRADO');
+      usuario.estado = 'inactivo';
+      return ok(usuario);
+    }
+
     // --- Materias ---
     if (path === '/materias' && metodo === 'GET') {
       return ok(db.materias);
@@ -825,6 +836,16 @@ export async function instalarApiMock(page, db = crearDb(), opciones = {}) {
           riesgo: db.opciones.riesgoNotas,
         });
       }
+    }
+
+    const matchPdfNotas = /^\/materias\/(\d+)\/cortes\/(\d+)\/notas\.pdf$/.exec(path);
+    if (matchPdfNotas && metodo === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/pdf',
+        headers: { 'content-disposition': 'attachment; filename="notas-MAT101-corte-1.pdf"' },
+        body: '%PDF-1.4\n%notas de prueba\n%%EOF\n',
+      });
     }
 
     const matchPlantillaNotas = /^\/materias\/(\d+)\/cortes\/(\d+)\/plantilla-notas$/.exec(path);

@@ -20,7 +20,20 @@ export async function crear(req, res, next) {
 
 export async function actualizar(req, res, next) {
   try {
-    const usuario = await usuariosService.actualizar(Number(req.params.id), req.body);
+    const usuario = await usuariosService.actualizar(
+      Number(req.params.id),
+      req.body,
+      req.user,
+    );
+    res.json({ ok: true, data: usuario });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function eliminar(req, res, next) {
+  try {
+    const usuario = await usuariosService.eliminar(Number(req.params.id), req.user);
     res.json({ ok: true, data: usuario });
   } catch (err) {
     next(err);

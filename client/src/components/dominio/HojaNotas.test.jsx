@@ -6,7 +6,7 @@ import { HojaNotas, claveNota } from './HojaNotas.jsx';
 const MATERIA = { id: 1, escala_maxima: 20, nota_aprobatoria: 10 };
 const CORTE = { id: 10, numero_corte: 1, nombre_corte: 'Primer corte', ponderacion_corte: 25 };
 const EVALUACIONES = [
-  { id: 100, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 },
+  { id: 100, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 },
 ];
 const ESTUDIANTES = [
   {
@@ -14,7 +14,7 @@ const ESTUDIANTES = [
     nombre: 'Ana Pérez',
     cedula: '3000000001',
     evaluaciones: [
-      { evaluacion_id: 100, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20, calificacion_obtenida: 14 },
+      { evaluacion_id: 100, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20, calificacion_obtenida: 14 },
     ],
     nota_corte: 14,
     completa: true,
@@ -25,7 +25,7 @@ const ESTUDIANTES = [
     nombre: 'Luis Gómez',
     cedula: '3000000002',
     evaluaciones: [
-      { evaluacion_id: 100, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20, calificacion_obtenida: null },
+      { evaluacion_id: 100, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20, calificacion_obtenida: null },
     ],
     nota_corte: null,
     completa: false,

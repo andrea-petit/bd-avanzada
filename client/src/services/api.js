@@ -181,6 +181,7 @@ export const api = {
     listar: (filtros = {}, opciones = {}) => solicitar(`/usuarios${construirQuery(filtros)}`, opciones),
     crear: (datos) => solicitar('/usuarios', { metodo: 'POST', body: datos }),
     actualizar: (id, datos) => solicitar(`/usuarios/${id}`, { metodo: 'PATCH', body: datos }),
+    eliminar: (id) => solicitar(`/usuarios/${id}`, { metodo: 'DELETE' }),
   },
   materias: {
     listar: (opciones) => solicitar('/materias', opciones),
@@ -216,6 +217,8 @@ export const api = {
       solicitar(`/materias/${materiaId}/cortes/${corteId}/notas`, { metodo: 'PUT', body: { items } }),
     descargarPlantilla: (materiaId, corteId, opciones) =>
       descargar(`/materias/${materiaId}/cortes/${corteId}/plantilla-notas`, opciones),
+    descargarPdf: (materiaId, corteId, opciones) =>
+      descargar(`/materias/${materiaId}/cortes/${corteId}/notas.pdf`, opciones),
     importar: (materiaId, corteId, archivo) =>
       solicitar(`/materias/${materiaId}/cortes/${corteId}/importar/notas`, {
         metodo: 'POST',

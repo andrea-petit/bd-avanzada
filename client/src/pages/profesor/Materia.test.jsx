@@ -29,7 +29,7 @@ const PROGRAMACION = {
     {
       ...CORTE,
       temas: [{ id: 100, titulo: 'Límites', orden: 1 }],
-      evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 }],
+      evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 }],
     },
   ],
 };
@@ -37,7 +37,7 @@ const PROGRAMACION = {
 const MATRIZ = {
   materia: MATERIA,
   corte: CORTE,
-  evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 }],
+  evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 }],
   estudiantes: [
     {
       inscripcion_id: 5,
@@ -49,7 +49,7 @@ const MATRIZ = {
         {
           evaluacion_id: 200,
           titulo: 'Parcial',
-          ponderacion: 100,
+          ponderacion: 25,
           nota_maxima: 20,
           calificacion_obtenida: null,
         },

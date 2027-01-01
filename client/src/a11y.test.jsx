@@ -160,7 +160,7 @@ describe('accesibilidad (axe)', () => {
           nombre_corte: 'Primer corte',
           ponderacion_corte: 25,
           temas: [],
-          evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 }],
+          evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 }],
         },
       ],
     });
@@ -173,7 +173,7 @@ describe('accesibilidad (axe)', () => {
         nota_aprobatoria: 10,
       },
       corte: { id: 10, numero_corte: 1, nombre_corte: 'Primer corte', ponderacion_corte: 25 },
-      evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 }],
+      evaluaciones: [{ id: 200, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 }],
       estudiantes: [
         {
           inscripcion_id: 5,
@@ -185,7 +185,7 @@ describe('accesibilidad (axe)', () => {
             {
               evaluacion_id: 200,
               titulo: 'Parcial',
-              ponderacion: 100,
+              ponderacion: 25,
               nota_maxima: 20,
               calificacion_obtenida: null,
             },

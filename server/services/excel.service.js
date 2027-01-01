@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { HttpError } from '../utils/httpError.js';
+import { notaCorte } from '../utils/calculos.js';
 
 const TOLERANCIA = 0.01;
 
@@ -43,9 +44,9 @@ function filaVacia(row, columnas) {
   return columnas.every((col) => texto(row.getCell(col).value) === '');
 }
 
-function mapearEncabezados(sheet, requeridas) {
+function mapearEncabezados(sheet, requeridas, filaEncabezados = 1) {
   const encabezados = {};
-  const row = sheet.getRow(1);
+  const row = sheet.getRow(filaEncabezados);
   row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
     const nombre = normalizarTexto(valorCelda(cell));
     if (nombre) encabezados[nombre] = colNumber;
@@ -268,6 +269,9 @@ function parsearEvaluaciones(sheet, cortes, temas, errores) {
   }
 
   const numerosCorte = new Set(cortes.map((corte) => corte.numero_corte));
+  const ponderacionPorCorte = new Map(
+    cortes.map((corte) => [corte.numero_corte, Number(corte.ponderacion_corte)]),
+  );
   const temasPorCorte = new Map();
   for (const tema of temas) {
     if (!temasPorCorte.has(tema.numero_corte)) temasPorCorte.set(tema.numero_corte, new Set());
@@ -308,13 +312,23 @@ function parsearEvaluaciones(sheet, cortes, temas, errores) {
       );
       valido = false;
     }
-    if (!Number.isFinite(ponderacion) || ponderacion <= 0 || ponderacion > 100) {
+    const ponderacionCorte = ponderacionPorCorte.get(numeroCorte);
+    if (!Number.isFinite(ponderacion) || ponderacion <= 0) {
       agregarError(
         errores,
         'Evaluaciones',
         rowNumber,
         'ponderacion',
-        'Debe ser un número mayor que 0 y menor o igual a 100',
+        'Debe ser un número mayor que 0',
+      );
+      valido = false;
+    } else if (Number.isFinite(ponderacionCorte) && ponderacion > ponderacionCorte + TOLERANCIA) {
+      agregarError(
+        errores,
+        'Evaluaciones',
+        rowNumber,
+        'ponderacion',
+        `No puede superar la ponderación del corte ${numeroCorte} (${ponderacionCorte}%)`,
       );
       valido = false;
     }
@@ -367,22 +381,23 @@ function parsearEvaluaciones(sheet, cortes, temas, errores) {
   for (const corte of cortes) {
     const delCorte = evaluaciones.filter((ev) => ev.numero_corte === corte.numero_corte);
     const suma = delCorte.reduce((acc, ev) => acc + ev.ponderacion, 0);
+    const esperada = Number(corte.ponderacion_corte);
     if (delCorte.length === 0) {
       agregarError(
         errores,
         'Evaluaciones',
         2,
         'ponderacion',
-        `El corte ${corte.numero_corte} debe tener evaluaciones que sumen 100`,
+        `El corte ${corte.numero_corte} debe tener evaluaciones que sumen ${esperada}`,
       );
-    } else if (!sumaCasiIgual(suma, 100)) {
+    } else if (!sumaCasiIgual(suma, esperada)) {
       for (const ev of delCorte) {
         agregarError(
           errores,
           'Evaluaciones',
           ev.fila,
           'ponderacion',
-          `Las evaluaciones del corte ${corte.numero_corte} deben sumar 100 (actual: ${suma})`,
+          `Las evaluaciones del corte ${corte.numero_corte} deben sumar ${esperada} (actual: ${suma})`,
         );
       }
     }
@@ -427,7 +442,7 @@ const excelService = {
       evaluaciones.addRow({
         numero_corte: i,
         titulo: `Evaluación 1`,
-        ponderacion: 100,
+        ponderacion: 25,
         nota_maxima: 20,
         temas: '',
       });
@@ -501,21 +516,80 @@ const excelService = {
     return { programacion: { cortes: cortesProgramacion }, errores };
   },
 
-  async generarPlantillaNotas({ evaluaciones = [], estudiantes = [], calificaciones = [] }) {
+  async generarPlantillaNotas({
+    evaluaciones = [],
+    estudiantes = [],
+    calificaciones = [],
+    materia = null,
+    corte = null,
+  }) {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'Sistema de Tutorías Académicas';
     workbook.created = new Date();
 
     const notas = workbook.addWorksheet('Notas');
-    notas.columns = [
-      { header: 'cedula', key: 'cedula', width: 20 },
-      { header: 'nombre', key: 'nombre', width: 32 },
-      ...evaluaciones.map((evaluacion, indice) => ({
-        header: evaluacion.titulo,
-        key: `eval_${evaluacion.id ?? indice}`,
-        width: 16,
-      })),
-    ];
+    const totalColumnas = 3 + evaluaciones.length;
+    const ultimaColumna = totalColumnas; // cedula, nombre, evaluaciones..., nota del corte
+
+    const titulo = materia
+      ? `ACTA DE NOTAS — ${materia.nombre} (${materia.codigo})`
+      : 'ACTA DE NOTAS';
+    notas.mergeCells(1, 1, 1, ultimaColumna);
+    const celdaTitulo = notas.getCell(1, 1);
+    celdaTitulo.value = titulo;
+    celdaTitulo.font = { bold: true, size: 15, color: { argb: 'FFFFFFFF' } };
+    celdaTitulo.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF6D5BA6' } };
+    celdaTitulo.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    notas.getRow(1).height = 26;
+
+    const partesMeta = [];
+    if (materia?.periodo) partesMeta.push(`Período: ${materia.periodo}`);
+    if (corte) {
+      partesMeta.push(
+        `Corte ${corte.numero_corte}: ${corte.nombre_corte} (${corte.ponderacion_corte}%)`,
+      );
+    }
+    if (materia?.escala_maxima != null) {
+      partesMeta.push(`Escala: 0–${materia.escala_maxima}`);
+    }
+    notas.mergeCells(2, 1, 2, ultimaColumna);
+    const celdaMeta = notas.getCell(2, 1);
+    celdaMeta.value = partesMeta.join('  ·  ');
+    celdaMeta.font = { size: 10, color: { argb: 'FF564F6B' } };
+    celdaMeta.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    notas.getRow(2).height = 20;
+
+    const filaEncabezados = 4;
+    const encabezados = ['cedula', 'nombre', ...evaluaciones.map((ev) => ev.titulo), 'Nota del corte'];
+    const rowEncabezados = notas.getRow(filaEncabezados);
+    encabezados.forEach((valor, indice) => {
+      const celda = rowEncabezados.getCell(indice + 1);
+      celda.value = valor;
+      celda.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+      celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4E7DA8' } };
+      celda.alignment = {
+        vertical: 'middle',
+        horizontal: indice >= 2 ? 'center' : 'left',
+        wrapText: true,
+      };
+      celda.border = {
+        top: { style: 'thin', color: { argb: 'FFB8C4D9' } },
+        bottom: { style: 'thin', color: { argb: 'FFB8C4D9' } },
+        left: { style: 'thin', color: { argb: 'FFB8C4D9' } },
+        right: { style: 'thin', color: { argb: 'FFB8C4D9' } },
+      };
+    });
+    rowEncabezados.height = 28;
+
+    const anchos = [18, 34, ...evaluaciones.map(() => 14), 14];
+    anchos.forEach((ancho, indice) => {
+      notas.getColumn(indice + 1).width = ancho;
+    });
+    notas.views = [{ state: 'frozen', ySplit: filaEncabezados }];
+    notas.autoFilter = {
+      from: { row: filaEncabezados, column: 1 },
+      to: { row: filaEncabezados, column: ultimaColumna },
+    };
 
     const calificacionesPorClave = new Map(
       calificaciones.map((cal) => [
@@ -523,20 +597,49 @@ const excelService = {
         cal.calificacion_obtenida,
       ]),
     );
+    const bordeDato = {
+      top: { style: 'thin', color: { argb: 'FFD7DEEA' } },
+      bottom: { style: 'thin', color: { argb: 'FFD7DEEA' } },
+      left: { style: 'thin', color: { argb: 'FFD7DEEA' } },
+      right: { style: 'thin', color: { argb: 'FFD7DEEA' } },
+    };
 
-    for (const estudiante of estudiantes) {
-      const fila = {
-        cedula: estudiante.cedula,
-        nombre: estudiante.nombre,
-      };
-      evaluaciones.forEach((evaluacion, indice) => {
-        const calificacion = calificacionesPorClave.get(
-          `${estudiante.inscripcion_id}:${evaluacion.id}`,
-        );
-        fila[`eval_${evaluacion.id ?? indice}`] = calificacion ?? null;
+    estudiantes.forEach((estudiante, indice) => {
+      const rowNumber = filaEncabezados + 1 + indice;
+      const row = notas.getRow(rowNumber);
+      row.getCell(1).value = estudiante.cedula;
+      row.getCell(2).value = estudiante.nombre;
+      const evaluacionesEstudiante = [];
+      evaluaciones.forEach((evaluacion, indiceEval) => {
+        const calificacion =
+          calificacionesPorClave.get(
+            `${estudiante.inscripcion_id}:${evaluacion.id}`,
+          ) ?? null;
+        const celda = row.getCell(3 + indiceEval);
+        celda.value = calificacion;
+        celda.numFmt = '0.00';
+        celda.alignment = { horizontal: 'center' };
+        evaluacionesEstudiante.push({
+          calificacion_obtenida: calificacion,
+          nota_maxima: evaluacion.nota_maxima,
+          ponderacion: evaluacion.ponderacion,
+        });
       });
-      notas.addRow(fila);
-    }
+      const calculo = notaCorte(evaluacionesEstudiante, materia?.escala_maxima ?? 20);
+      const celdaNota = row.getCell(3 + evaluaciones.length);
+      celdaNota.value = calculo.nota;
+      celdaNota.numFmt = '0.00';
+      celdaNota.font = { bold: true };
+      celdaNota.alignment = { horizontal: 'center' };
+
+      for (let col = 1; col <= ultimaColumna; col += 1) {
+        const celda = row.getCell(col);
+        celda.border = bordeDato;
+        if (indice % 2 === 1) {
+          celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF6F8FC' } };
+        }
+      }
+    });
 
     const mapa = workbook.addWorksheet('Mapa');
     mapa.columns = [
@@ -548,10 +651,7 @@ const excelService = {
       mapa.addRow({ columna, evaluacion_id: evaluacion.id });
     });
     mapa.state = 'hidden';
-
-    for (const sheet of [notas, mapa]) {
-      sheet.getRow(1).font = { bold: true };
-    }
+    mapa.getRow(1).font = { bold: true };
 
     const buffer = await workbook.xlsx.writeBuffer();
     return Buffer.from(buffer);
@@ -615,15 +715,40 @@ const excelService = {
       }
     }
 
-    const { encabezados: encNotas, faltantes: faltanNotas } = mapearEncabezados(sheetNotas, [
-      'cedula',
-      'nombre',
-    ]);
-    if (faltanNotas.length > 0) {
+    let filaEncabezadosNotas = null;
+    for (let r = 1; r <= Math.min(sheetNotas.rowCount || 0, 20); r += 1) {
+      const row = sheetNotas.getRow(r);
+      let tieneCedula = false;
+      let tieneNombre = false;
+      row.eachCell({ includeEmpty: false }, (cell) => {
+        const normalizado = normalizarTexto(valorCelda(cell));
+        if (normalizado === 'cedula') tieneCedula = true;
+        if (normalizado === 'nombre') tieneNombre = true;
+      });
+      if (tieneCedula && tieneNombre) {
+        filaEncabezadosNotas = r;
+        break;
+      }
+    }
+    if (!filaEncabezadosNotas) {
       agregarError(
         errores,
         'Notas',
         1,
+        'cedula, nombre',
+        'No se encontró la fila de encabezados con cedula y nombre',
+      );
+    }
+
+    const { encabezados: encNotas, faltantes: faltanNotas } =
+      filaEncabezadosNotas
+        ? mapearEncabezados(sheetNotas, ['cedula', 'nombre'], filaEncabezadosNotas)
+        : { encabezados: {}, faltantes: [] };
+    if (faltanNotas.length > 0) {
+      agregarError(
+        errores,
+        'Notas',
+        filaEncabezadosNotas ?? 1,
         faltanNotas.join(', '),
         `Faltan columnas obligatorias: ${faltanNotas.join(', ')}`,
       );
@@ -639,7 +764,7 @@ const excelService = {
     ];
 
     sheetNotas.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-      if (rowNumber === 1) return;
+      if (rowNumber <= filaEncabezadosNotas) return;
       if (filaSinDatos(row, columnasConDatos)) return;
 
       const cedula = texto(row.getCell(encNotas.cedula).value);
@@ -651,7 +776,9 @@ const excelService = {
         const valorCrudo = valorCelda(celda);
         if (valorCrudo === '' || valorCrudo === null || valorCrudo === undefined) continue;
         const valor = numero(valorCrudo);
-        const encabezado = texto(sheetNotas.getRow(1).getCell(columnaNumero).value);
+        const encabezado = texto(
+          sheetNotas.getRow(filaEncabezadosNotas).getCell(columnaNumero).value,
+        );
         if (!Number.isFinite(valor)) {
           agregarError(
             errores,

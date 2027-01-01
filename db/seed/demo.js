@@ -64,19 +64,19 @@ function construirProgramacionDemo() {
       evaluaciones: [
         {
           titulo: `Parcial ${numero}`,
-          ponderacion: 30,
+          ponderacion: 7.5,
           nota_maxima: 20,
           tema_titulos: [`Tema ${numero}.1`],
         },
         {
           titulo: `Taller ${numero}`,
-          ponderacion: 30,
+          ponderacion: 7.5,
           nota_maxima: 20,
           tema_titulos: [`Tema ${numero}.1`],
         },
         {
           titulo: `Examen ${numero}`,
-          ponderacion: 40,
+          ponderacion: 10,
           nota_maxima: 20,
           tema_titulos: [`Tema ${numero}.2`],
         },

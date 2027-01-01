@@ -45,7 +45,8 @@ export function validarSolicitud({ materiaId, temaIds, motivo }) {
 
 /**
  * Devuelve una lista de { campo, mensaje } con las reglas del backend
- * (4 cortes, ponderaciones de cortes y de evaluaciones que suman 100).
+ * (4 cortes; las evaluaciones son % de la nota final y suman la ponderación
+ * de su corte).
  */
 export function validarProgramacion(cortes) {
   const errores = [];
@@ -69,19 +70,31 @@ export function validarProgramacion(cortes) {
       errores.push({ campo: `${prefijo}.ponderacion_corte`, mensaje: `La ponderación del corte ${corte.numero_corte} debe ser mayor que 0.` });
     }
     const evaluaciones = corte.evaluaciones ?? [];
+    const ponderacionCorte = Number(corte.ponderacion_corte) || 0;
     if (evaluaciones.length === 0) {
       errores.push({ campo: `${prefijo}.evaluaciones`, mensaje: `El corte ${corte.numero_corte} necesita al menos una evaluación.` });
     }
-    if (!esCasi100(sumarPonderaciones(evaluaciones, 'ponderacion'))) {
+    if (
+      evaluaciones.length > 0 &&
+      Math.abs(sumarPonderaciones(evaluaciones, 'ponderacion') - ponderacionCorte) >= 0.01
+    ) {
       errores.push({
         campo: `${prefijo}.evaluaciones.ponderacion`,
-        mensaje: `Las evaluaciones del corte ${corte.numero_corte} deben sumar 100.`,
+        mensaje: `Las evaluaciones del corte ${corte.numero_corte} deben sumar ${ponderacionCorte}.`,
       });
     }
     evaluaciones.forEach((evaluacion, indiceEvaluacion) => {
       const ruta = `${prefijo}.evaluaciones[${indiceEvaluacion}]`;
       if (!String(evaluacion.titulo ?? '').trim()) {
         errores.push({ campo: `${ruta}.titulo`, mensaje: 'Cada evaluación necesita un título.' });
+      }
+      if (!(Number(evaluacion.ponderacion) > 0)) {
+        errores.push({ campo: `${ruta}.ponderacion`, mensaje: 'La ponderación debe ser mayor que 0.' });
+      } else if (Number(evaluacion.ponderacion) > ponderacionCorte + 0.01) {
+        errores.push({
+          campo: `${ruta}.ponderacion`,
+          mensaje: `Una evaluación no puede superar la ponderación del corte (${ponderacionCorte}%).`,
+        });
       }
       if (!(Number(evaluacion.nota_maxima) > 0)) {
         errores.push({ campo: `${ruta}.nota_maxima`, mensaje: 'La nota máxima debe ser mayor que 0.' });

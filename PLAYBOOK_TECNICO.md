@@ -226,7 +226,7 @@ Archivo: **`db/migrations/001_endurecer_esquema.sql`** (no ejecutado aún; revis
 ### 5.3 Semántica de campos clave
 
 - `cortes_programacion.ponderacion_corte`: % del **total final** (4 cortes × 25 = 100).
-- `evaluaciones_corte.ponderacion`: % **dentro del corte** (las evaluaciones de un corte suman 100).
+- `evaluaciones_corte.ponderacion`: % de la **nota final**; las evaluaciones de un corte suman exactamente la `ponderacion_corte` (normalmente 25%) y ninguna puede superar ese valor.
 - `evaluaciones_corte.nota_maxima`: escala de la evaluación (default 20).
 - `materias.escala_maxima` (20), `nota_aprobatoria` (10), `porcentaje_min_asistencia` (75), `max_ausencias` (4).
 - `asistencias.estado`: `presente` / `ausente` / `justificado`. Solo `ausente` cuenta como falta; `justificado` no penaliza.
@@ -242,10 +242,10 @@ Normalizar cada evaluación a la escala de la materia (20):
 nota_eval_20 = (calificacion_obtenida / nota_maxima) * escala_maxima
 ```
 
-Nota del corte (ponderaciones de evaluación suman 100 dentro del corte):
+Nota del corte (las ponderaciones de evaluación suman la ponderación del corte, p. ej. 25):
 
 ```
-nota_corte = Σ (nota_eval_20_i * ponderacion_i / 100)
+nota_corte = Σ (nota_eval_20_i * ponderacion_i) / Σ ponderacion_i
 ```
 
 Si solo hay algunas evaluaciones calificadas, se calcula un **promedio parcial** normalizando por la suma de ponderaciones calificadas:
@@ -277,7 +277,7 @@ el estado RI se recalcula siempre a partir de las notas de las actividades.
 
 **Validaciones al guardar programación:**
 - 4 cortes por materia, `ponderacion_corte` suma 100 (±0.01).
-- Evaluaciones por corte: ponderaciones suman 100 (±0.01).
+- Evaluaciones por corte: cada ponderación es % de la nota final, no supera la ponderación del corte y su suma es igual a la ponderación del corte (±0.01).
 - Calificación entre 0 y `nota_maxima` de la evaluación.
 
 ---
@@ -561,16 +561,17 @@ Mientras no existan formatos oficiales, estas son las **plantillas propuestas** 
 
 - Hoja **Cortes**: `numero_corte` (1–4), `nombre_corte`, `ponderacion_corte` (default 25 c/u).
 - Hoja **Temas**: `numero_corte`, `titulo`, `descripcion`, `orden`.
-- Hoja **Evaluaciones**: `numero_corte`, `titulo`, `ponderacion` (% dentro del corte), `nota_maxima` (default 20), `temas` (títulos separados por `;`, opcional → llena `evaluacion_temas`).
+- Hoja **Evaluaciones**: `numero_corte`, `titulo`, `ponderacion` (% de la nota final; suma la ponderación del corte), `nota_maxima` (default 20), `temas` (títulos separados por `;`, opcional → llena `evaluacion_temas`).
 
-Validación: 4 cortes, ponderaciones de cortes = 100, evaluaciones por corte = 100. Si hay errores, no se guarda nada y se devuelve la lista de errores por fila/columna.
+Validación: 4 cortes con ponderaciones que suman 100; en cada corte las evaluaciones suman la ponderación del corte (p. ej. 25) y ninguna evaluación supera esa ponderación. Si hay errores, no se guarda nada y se devuelve la lista de errores por fila/columna.
 
-### 10.2 Notas por corte (`plantilla-notas-corte-{id}.xlsx`)
+### 10.2 Notas por corte (`plantilla-notas-corte-{id}.xlsx` y PDF)
 
-- Se genera desde la BD con una fila por estudiante inscrito: `cedula`, `nombre`, y una columna por cada evaluación del corte.
-- Hoja oculta **Mapa** con `columna → evaluacion_id` para que el parser no dependa del título.
-- El profesor solo llena las celdas de notas (0 a `nota_maxima`).
+- Se genera desde la BD con encabezado, metadata de materia/corte, fila de columnas `cedula`, `nombre`, una columna por cada evaluación del corte y `Nota del corte`; estilos, anchos, bordes, panel congelado y autofiltro.
+- Hoja oculta **Mapa** con `columna → evaluacion_id` para que el parser no dependa del título; el parser detecta la fila de encabezados dinámicamente.
+- El profesor solo llena las celdas de notas (0 a `nota_maxima`); las celdas vacías no borran notas existentes.
 - Importación: upsert en `calificaciones_evaluacion` dentro de una transacción; cédulas no encontradas se reportan como error.
+- Descarga PDF: `GET /api/materias/:id/cortes/:corteId/notas.pdf` (admin/profesor dueño) genera un acta con encabezado, tabla de estudiantes/evaluaciones y nota del corte, con paginación; en la pestaña Notas está el botón **Descargar PDF**.
 
 ### 10.3 Asistencia (`plantilla-asistencia.xlsx`)
 
@@ -593,9 +594,14 @@ Validación: 4 cortes, ponderaciones de cortes = 100, evaluaciones por corte = 1
 
 ### 10.6 Acta provisional de notas (4 cortes)
 
+> Los estados `inactivo` de usuarios y la nueva ponderación de evaluaciones
+> (% de la nota final) requieren ejecutar las migraciones
+> `db/migrations/002_usuarios_estado_inactivo.sql` y
+> `db/migrations/003_evaluaciones_ponderacion_final.sql` en Supabase.
+
 - `POST /api/materias/:id/importar/notas-acta` (multipart `archivo`, `.xlsx`, máx. 5 MB, admin/profesor dueño).
 - El parser (
-  `server/services/notasActa.service.js`) detecta la hoja por estructura (no por nombre), los 4 cortes (25% cada uno) y pares actividad/peso de la fila de encabezados; convierte el peso del acta (fracción del final) a porcentaje dentro del corte: `ponderacion_sistema = peso_final * 10000 / ponderacion_corte` (con 25%: 0.05 → 20%, 0.10 → 40%, 0.15 → 60%). Ignora columnas derivadas (
+  `server/services/notasActa.service.js`) detecta la hoja por estructura (no por nombre), los 4 cortes (25% cada uno) y pares actividad/peso de la fila de encabezados; convierte el peso del acta (fracción del final) a porcentaje de la nota final: `ponderacion_sistema = peso_final * 100` (0.05 → 5%, 0.10 → 10%, 0.15 → 15%; la suma del corte es 25%). Ignora columnas derivadas (
   `Acum corte*`, `Ptos corte*`, `Acum Todos cortes`, `NOTA DEF`) y celdas vacías (no borran notas existentes).
 - Si la materia no tiene cortes se crean 4 cortes con ponderación 25%; si ya tiene evaluaciones en un corte se reutilizan solo si coinciden por título normalizado, ponderación y nota máxima 20; si no coinciden se devuelve error claro sin sobrescribir la programación.
 - Sube todas las notas en una transacción, pre-carga/inscribe estudiantes por cédula normalizada si hace falta y luego ejecuta la evaluación de riesgo de las inscripciones afectadas.

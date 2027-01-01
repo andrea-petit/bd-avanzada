@@ -138,15 +138,15 @@ describe('Importación de notas desde acta provisional (4 cortes)', () => {
       { id: 14, numero_corte: 4, ponderacion_corte: 25 },
     ]);
     mock.method(programacionModel, 'buscarEvaluacionesPorMateria', async () => [
-      { id: 501, corte_id: 11, titulo: 'ICD', ponderacion: 20, nota_maxima: 20 },
-      { id: 502, corte_id: 11, titulo: 'T', ponderacion: 20, nota_maxima: 20 },
-      { id: 503, corte_id: 11, titulo: 'EE', ponderacion: 60, nota_maxima: 20 },
-      { id: 504, corte_id: 12, titulo: 'EP', ponderacion: 60, nota_maxima: 20 },
-      { id: 505, corte_id: 12, titulo: 'INF', ponderacion: 40, nota_maxima: 20 },
-      { id: 506, corte_id: 13, titulo: 'EE', ponderacion: 60, nota_maxima: 20 },
-      { id: 507, corte_id: 13, titulo: 'INF', ponderacion: 40, nota_maxima: 20 },
-      { id: 508, corte_id: 14, titulo: 'PTO', ponderacion: 60, nota_maxima: 20 },
-      { id: 509, corte_id: 14, titulo: 'DFSA', ponderacion: 40, nota_maxima: 20 },
+      { id: 501, corte_id: 11, titulo: 'ICD', ponderacion: 5, nota_maxima: 20 },
+      { id: 502, corte_id: 11, titulo: 'T', ponderacion: 5, nota_maxima: 20 },
+      { id: 503, corte_id: 11, titulo: 'EE', ponderacion: 15, nota_maxima: 20 },
+      { id: 504, corte_id: 12, titulo: 'EP', ponderacion: 15, nota_maxima: 20 },
+      { id: 505, corte_id: 12, titulo: 'INF', ponderacion: 10, nota_maxima: 20 },
+      { id: 506, corte_id: 13, titulo: 'EE', ponderacion: 15, nota_maxima: 20 },
+      { id: 507, corte_id: 13, titulo: 'INF', ponderacion: 10, nota_maxima: 20 },
+      { id: 508, corte_id: 14, titulo: 'PTO', ponderacion: 15, nota_maxima: 20 },
+      { id: 509, corte_id: 14, titulo: 'DFSA', ponderacion: 10, nota_maxima: 20 },
     ]);
     const crearCorte = mock.method(programacionModel, 'crearCorte', async () => {
       throw new Error('no debería crear cortes');
@@ -181,15 +181,15 @@ describe('Importación de notas desde acta provisional (4 cortes)', () => {
       { id: 14, numero_corte: 4, ponderacion_corte: 25 },
     ]);
     mock.method(programacionModel, 'buscarEvaluacionesPorMateria', async () => [
-      { id: 501, corte_id: 11, titulo: 'ICD', ponderacion: 30, nota_maxima: 20 },
-      { id: 502, corte_id: 11, titulo: 'T', ponderacion: 30, nota_maxima: 20 },
-      { id: 503, corte_id: 11, titulo: 'EE', ponderacion: 40, nota_maxima: 20 },
-      { id: 504, corte_id: 12, titulo: 'EP', ponderacion: 60, nota_maxima: 20 },
-      { id: 505, corte_id: 12, titulo: 'INF', ponderacion: 40, nota_maxima: 20 },
-      { id: 506, corte_id: 13, titulo: 'EE', ponderacion: 60, nota_maxima: 20 },
-      { id: 507, corte_id: 13, titulo: 'INF', ponderacion: 40, nota_maxima: 20 },
-      { id: 508, corte_id: 14, titulo: 'PTO', ponderacion: 60, nota_maxima: 20 },
-      { id: 509, corte_id: 14, titulo: 'DFSA', ponderacion: 40, nota_maxima: 20 },
+      { id: 501, corte_id: 11, titulo: 'ICD', ponderacion: 10, nota_maxima: 20 },
+      { id: 502, corte_id: 11, titulo: 'T', ponderacion: 10, nota_maxima: 20 },
+      { id: 503, corte_id: 11, titulo: 'EE', ponderacion: 5, nota_maxima: 20 },
+      { id: 504, corte_id: 12, titulo: 'EP', ponderacion: 15, nota_maxima: 20 },
+      { id: 505, corte_id: 12, titulo: 'INF', ponderacion: 10, nota_maxima: 20 },
+      { id: 506, corte_id: 13, titulo: 'EE', ponderacion: 15, nota_maxima: 20 },
+      { id: 507, corte_id: 13, titulo: 'INF', ponderacion: 10, nota_maxima: 20 },
+      { id: 508, corte_id: 14, titulo: 'PTO', ponderacion: 15, nota_maxima: 20 },
+      { id: 509, corte_id: 14, titulo: 'DFSA', ponderacion: 10, nota_maxima: 20 },
     ]);
     const upsert = mock.method(notasModel, 'upsertCalificacion', async () => {
       throw new Error('no debería guardar notas');

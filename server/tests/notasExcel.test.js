@@ -37,8 +37,8 @@ const corteBase = {
 };
 
 const evaluacionesBase = [
-  { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 60, nota_maxima: 20 },
-  { id: 202, corte_id: 11, titulo: 'Taller', ponderacion: 40, nota_maxima: 10 },
+  { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 15, nota_maxima: 20 },
+  { id: 202, corte_id: 11, titulo: 'Taller', ponderacion: 10, nota_maxima: 10 },
 ];
 
 async function crearWorkbookNotas({ filas = [], evaluaciones = evaluacionesBase } = {}) {
@@ -55,7 +55,7 @@ async function crearWorkbookNotas({ filas = [], evaluaciones = evaluacionesBase 
   await workbook.xlsx.load(base);
   const sheet = workbook.getWorksheet('Notas');
   filas.forEach((fila, indice) => {
-    const row = sheet.getRow(indice + 2);
+    const row = sheet.getRow(indice + 5);
     evaluaciones.forEach((_, evalIndice) => {
       const valor = fila.notas?.[evalIndice];
       if (valor !== undefined && valor !== null) {
@@ -101,6 +101,8 @@ describe('Excel de notas por corte', () => {
         { inscripcion_id: 21, cedula: '222', nombre: 'Beto' },
       ],
       calificaciones: [{ inscripcion_id: 20, evaluacion_id: 201, calificacion_obtenida: 14 }],
+      materia: materiaBase,
+      corte: corteBase,
     });
 
     const workbook = new ExcelJS.Workbook();
@@ -111,16 +113,27 @@ describe('Excel de notas por corte', () => {
     assert.ok(sheetNotas);
     assert.ok(sheetMapa);
     assert.equal(sheetMapa.state, 'hidden');
-    assert.equal(sheetNotas.getRow(1).getCell(1).value, 'cedula');
-    assert.equal(sheetNotas.getRow(1).getCell(2).value, 'nombre');
-    assert.equal(sheetNotas.getRow(1).getCell(3).value, 'Parcial');
-    assert.equal(sheetNotas.getRow(1).getCell(4).value, 'Taller');
-    assert.equal(sheetNotas.getRow(2).getCell(1).value, '111');
-    assert.equal(sheetNotas.getRow(2).getCell(3).value, 14);
+    assert.match(String(sheetNotas.getRow(1).getCell(1).value), /ACTA DE NOTAS/);
+    assert.match(String(sheetNotas.getRow(2).getCell(1).value), /Corte 1/);
+    assert.equal(sheetNotas.getRow(4).getCell(1).value, 'cedula');
+    assert.equal(sheetNotas.getRow(4).getCell(2).value, 'nombre');
+    assert.equal(sheetNotas.getRow(4).getCell(3).value, 'Parcial');
+    assert.equal(sheetNotas.getRow(4).getCell(4).value, 'Taller');
+    assert.equal(sheetNotas.getRow(4).getCell(5).value, 'Nota del corte');
+    assert.equal(sheetNotas.getRow(4).getCell(1).font.bold, true);
+    assert.equal(sheetNotas.getRow(4).getCell(1).fill?.type, 'pattern');
+    assert.ok(sheetNotas.getColumn(2).width >= 30);
+    assert.equal(sheetNotas.getRow(5).getCell(1).value, '111');
+    assert.equal(sheetNotas.getRow(5).getCell(3).value, 14);
+    assert.equal(sheetNotas.getRow(5).getCell(5).value, 14);
     assert.equal(sheetMapa.getRow(2).getCell(1).value, 'C');
     assert.equal(sheetMapa.getRow(2).getCell(2).value, 201);
     assert.equal(sheetMapa.getRow(3).getCell(1).value, 'D');
     assert.equal(sheetMapa.getRow(3).getCell(2).value, 202);
+    const { filas, errores } = await excelService.parsearNotasExcel(buffer);
+    assert.deepEqual(errores, []);
+    assert.equal(filas[0].cedula, '111');
+    assert.equal(filas[0].notas[0].calificacion_obtenida, 14);
   });
 
   it('descarga la plantilla por HTTP', async () => {
@@ -146,7 +159,7 @@ describe('Excel de notas por corte', () => {
 
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(res.body);
-    assert.equal(workbook.getWorksheet('Notas').getRow(1).getCell(3).value, 'Parcial');
+    assert.equal(workbook.getWorksheet('Notas').getRow(4).getCell(3).value, 'Parcial');
     assert.equal(workbook.getWorksheet('Mapa').state, 'hidden');
   });
 
@@ -263,7 +276,7 @@ describe('Excel de notas por corte', () => {
       res.body.error.details.some(
         (detalle) =>
           detalle.hoja === 'Notas' &&
-          detalle.fila === 2 &&
+          detalle.fila === 5 &&
           detalle.columna === 'Taller' &&
           detalle.mensaje.includes('entre 0 y 10'),
       ),
@@ -308,6 +321,36 @@ describe('Excel de notas por corte', () => {
     assert.equal(res.body.data.notasActualizadas, 1);
     assert.equal(upsertMock.mock.callCount(), 1);
     assert.equal(upsertMock.mock.calls[0].arguments[0].evaluacion_id, 202);
+  });
+
+  it('descarga las notas del corte en PDF con cabecera y contenido', async () => {
+    mockBaseNotas();
+    mock.method(notasModel, 'listarInscripcionesPorMateria', async () => [
+      { inscripcion_id: 20, estudiante_id: 10, cedula: '111', nombre: 'Ana Pérez', estado: 'activo' },
+      { inscripcion_id: 21, estudiante_id: 11, cedula: '222', nombre: 'Beto Ruiz', estado: 'activo' },
+    ]);
+    mock.method(notasModel, 'listarCalificacionesPorCorte', async () => [
+      { inscripcion_id: 20, evaluacion_id: 201, calificacion_obtenida: 15 },
+      { inscripcion_id: 20, evaluacion_id: 202, calificacion_obtenida: 8 },
+    ]);
+
+    const res = await request(app)
+      .get('/api/materias/1/cortes/11/notas.pdf')
+      .set('Authorization', `Bearer ${profesorToken}`)
+      .buffer(true)
+      .parse((response, callback) => {
+        const chunks = [];
+        response.on('data', (chunk) => chunks.push(chunk));
+        response.on('end', () => callback(null, Buffer.concat(chunks)));
+      });
+
+    assert.equal(res.status, 200);
+    assert.match(res.headers['content-type'], /application\/pdf/);
+    assert.match(res.headers['content-disposition'], /notas-MAT101-corte-1\.pdf/);
+    assert.equal(res.body.subarray(0, 5).toString('latin1'), '%PDF-');
+    const texto = res.body.toString('latin1');
+    assert.match(texto, /ACTA DE NOTAS/);
+    assert.match(texto, /Ana P/);
   });
 
   it('rechaza archivo no .xlsx', async () => {

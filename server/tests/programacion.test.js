@@ -41,7 +41,7 @@ function programacionBase(overrides = {}) {
     evaluaciones: [
       {
         titulo: `Evaluación ${numero}`,
-        ponderacion: 100,
+        ponderacion: 25,
         nota_maxima: 20,
         tema_titulos: [`Tema ${numero}`],
       },
@@ -110,12 +110,12 @@ describe('Programación de la materia', () => {
     assert.equal(res.body.error.code, 'VALIDACION');
   });
 
-  it('rechaza evaluaciones del corte que no suman 100', async () => {
+  it('rechaza evaluaciones del corte que no suman la ponderación del corte (25)', async () => {
     mock.method(materiasModel, 'buscarPorId', async () => materiaBase);
     const body = programacionBase();
     body.cortes[0].evaluaciones = [
-      { titulo: 'Parcial 1', ponderacion: 40, nota_maxima: 20, tema_ids: [] },
-      { titulo: 'Parcial 2', ponderacion: 40, nota_maxima: 20, tema_ids: [] },
+      { titulo: 'Parcial 1', ponderacion: 10, nota_maxima: 20, tema_ids: [] },
+      { titulo: 'Parcial 2', ponderacion: 10, nota_maxima: 20, tema_ids: [] },
     ];
 
     const res = await request(app)
@@ -125,6 +125,32 @@ describe('Programación de la materia', () => {
 
     assert.equal(res.status, 400);
     assert.equal(res.body.error.code, 'VALIDACION');
+    assert.ok(
+      res.body.error.details.some((detalle) =>
+        detalle.message.includes('deben sumar 25'),
+      ),
+    );
+  });
+
+  it('rechaza una evaluación que supera la ponderación de su corte (30 en corte de 25)', async () => {
+    mock.method(materiasModel, 'buscarPorId', async () => materiaBase);
+    const body = programacionBase();
+    body.cortes[0].evaluaciones = [
+      { titulo: 'Parcial 1', ponderacion: 30, nota_maxima: 20, tema_ids: [] },
+    ];
+
+    const res = await request(app)
+      .put('/api/materias/1/programacion')
+      .set('Authorization', `Bearer ${profesorToken}`)
+      .send(body);
+
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, 'VALIDACION');
+    assert.ok(
+      res.body.error.details.some((detalle) =>
+        detalle.message.includes('no puede superar la ponderación del corte'),
+      ),
+    );
   });
 
   it('rechaza una programación con 3 cortes', async () => {
@@ -194,7 +220,7 @@ describe('Programación de la materia', () => {
       id: 200 + numero,
       corte_id: 10 + numero,
       titulo: `Evaluación ${numero}`,
-      ponderacion: 100,
+      ponderacion: 25,
       nota_maxima: 20,
     }));
 
@@ -237,7 +263,7 @@ describe('Programación de la materia', () => {
           {
             id: evaluacionesExistentes[indice].id,
             titulo: evaluacionesExistentes[indice].titulo,
-            ponderacion: 100,
+            ponderacion: 25,
             nota_maxima: 20,
             tema_ids: [temasExistentes[indice].id],
           },
@@ -279,7 +305,7 @@ describe('Programación de la materia', () => {
       id: 200 + numero,
       corte_id: 10 + numero,
       titulo: `Evaluación ${numero}`,
-      ponderacion: 100,
+      ponderacion: 25,
       nota_maxima: 20,
     }));
 
@@ -308,7 +334,7 @@ describe('Programación de la materia', () => {
             ? [
                 {
                   titulo: 'Nueva evaluación',
-                  ponderacion: 100,
+                  ponderacion: 25,
                   nota_maxima: 20,
                   tema_ids: [],
                 },
@@ -317,7 +343,7 @@ describe('Programación de la materia', () => {
                 {
                   id: evaluacionesExistentes[indice].id,
                   titulo: evaluacionesExistentes[indice].titulo,
-                  ponderacion: 100,
+                  ponderacion: 25,
                   nota_maxima: 20,
                   tema_ids: [],
                 },
@@ -351,7 +377,7 @@ describe('Programación de la materia', () => {
       { id: 102, corte_id: 11, titulo: 'Tema B', descripcion: null, orden: 2 },
     ]);
     mock.method(programacionModel, 'buscarEvaluacionesPorMateria', async () => [
-      { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 },
+      { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 },
     ]);
     mock.method(programacionModel, 'buscarEvaluacionTemasPorMateria', async () => [
       { evaluacion_id: 201, tema_id: 101 },

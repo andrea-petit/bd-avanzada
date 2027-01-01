@@ -1,8 +1,22 @@
 import bcrypt from 'bcrypt';
 import usuariosModel from '../models/usuarios.model.js';
+import materiasModel from '../models/materias.model.js';
 import { HttpError } from '../utils/httpError.js';
 
 const BCRYPT_COST = 12;
+
+async function asegurarNoEsUltimoAdmin(usuario) {
+  if (usuario.rol !== 'admin' || usuario.estado !== 'activo') return;
+  const admins = await usuariosModel.listar({ rol: 'admin', estado: 'activo' });
+  const otros = (admins ?? []).filter((admin) => Number(admin.id) !== Number(usuario.id));
+  if (otros.length === 0) {
+    throw new HttpError(
+      409,
+      'ULTIMO_ADMIN',
+      'No puedes inactivar ni cambiar de rol al último administrador activo',
+    );
+  }
+}
 
 const usuariosService = {
   async listar(filtros = {}) {
@@ -34,10 +48,37 @@ const usuariosService = {
     }
   },
 
-  async actualizar(id, cambios) {
+  async actualizar(id, cambios, actor = null) {
     const actual = await usuariosModel.buscarPorId(id);
     if (!actual) {
       throw new HttpError(404, 'USUARIO_NO_ENCONTRADO', 'Usuario no encontrado');
+    }
+
+    if (actor && Number(actor.id) === Number(id) && cambios.rol !== undefined && cambios.rol !== actual.rol) {
+      throw new HttpError(403, 'CAMPO_NO_PERMITIDO', 'No puedes cambiar tu propio rol');
+    }
+
+    if (cambios.estado === 'inactivo') {
+      if (actor && Number(actor.id) === Number(id)) {
+        throw new HttpError(400, 'NO_PUEDE_INACTIVARSE', 'No puedes inactivar tu propia cuenta');
+      }
+      await asegurarNoEsUltimoAdmin(actual);
+    }
+
+    if (cambios.rol !== undefined && cambios.rol !== actual.rol) {
+      if (actual.rol === 'profesor' && cambios.rol !== 'profesor') {
+        const materias = await materiasModel.listarPorProfesor(id);
+        if (Array.isArray(materias) && materias.length > 0) {
+          throw new HttpError(
+            409,
+            'PROFESOR_CON_MATERIAS',
+            'Reasigna sus materias antes de cambiar el rol a estudiante',
+          );
+        }
+      }
+      if (actual.rol === 'admin' && actual.estado === 'activo' && cambios.rol !== 'admin') {
+        await asegurarNoEsUltimoAdmin(actual);
+      }
     }
 
     if (cambios.cedula && cambios.cedula !== actual.cedula) {
@@ -70,6 +111,23 @@ const usuariosService = {
       }
       throw err;
     }
+  },
+
+  async eliminar(id, actor) {
+    const actual = await usuariosModel.buscarPorId(id);
+    if (!actual) {
+      throw new HttpError(404, 'USUARIO_NO_ENCONTRADO', 'Usuario no encontrado');
+    }
+    if (actor && Number(actor.id) === Number(id)) {
+      throw new HttpError(400, 'NO_PUEDE_INACTIVARSE', 'No puedes inactivar tu propia cuenta');
+    }
+    if (actual.estado === 'inactivo') return actual;
+    await asegurarNoEsUltimoAdmin(actual);
+    const actualizado = await usuariosModel.actualizar(id, { estado: 'inactivo' });
+    if (!actualizado) {
+      throw new HttpError(404, 'USUARIO_NO_ENCONTRADO', 'Usuario no encontrado');
+    }
+    return actualizado;
   },
 };
 

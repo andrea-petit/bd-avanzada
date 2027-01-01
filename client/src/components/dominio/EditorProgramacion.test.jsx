@@ -16,7 +16,7 @@ function crearProgramacion() {
         {
           id: numero * 10,
           titulo: 'Parcial',
-          ponderacion: 100,
+          ponderacion: 25,
           nota_maxima: 20,
           tema_ids: [],
         },

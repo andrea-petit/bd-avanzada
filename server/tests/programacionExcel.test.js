@@ -41,10 +41,10 @@ async function crearWorkbookProgramacion({ ponderacionesCortes = [25, 25, 25, 25
 
   const evaluaciones = workbook.addWorksheet('Evaluaciones');
   evaluaciones.addRow(['numero_corte', 'titulo', 'ponderacion', 'nota_maxima', 'temas']);
-  evaluaciones.addRow([1, 'Parcial', 60, 20, 'Tema 1; Tema 2']);
-  evaluaciones.addRow([1, 'Taller', 40, 10, 'Tema 1']);
+  evaluaciones.addRow([1, 'Parcial', 15, 20, 'Tema 1; Tema 2']);
+  evaluaciones.addRow([1, 'Taller', 10, 10, 'Tema 1']);
   for (let numero = 2; numero <= 4; numero += 1) {
-    evaluaciones.addRow([numero, `Evaluación ${numero}`, 100, 20, '']);
+    evaluaciones.addRow([numero, `Evaluación ${numero}`, 25, 20, '']);
   }
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -105,7 +105,7 @@ describe('Excel de programación', () => {
     assert.equal(programacion.cortes.length, 4);
     for (const corte of programacion.cortes) {
       const suma = corte.evaluaciones.reduce((acc, ev) => acc + ev.ponderacion, 0);
-      assert.equal(suma, 100);
+      assert.equal(suma, 25);
     }
   });
 
@@ -192,8 +192,8 @@ describe('Excel de programación', () => {
     temas.addRow([1, 'Tema 1', '', 1]);
     const evaluaciones = workbook.addWorksheet('Evaluaciones');
     evaluaciones.addRow(['numero_corte', 'titulo', 'ponderacion', 'nota_maxima', 'temas']);
-    evaluaciones.addRow([1, 'Parcial', 100, 20, 'Tema inexistente']);
-    for (let i = 2; i <= 4; i += 1) evaluaciones.addRow([i, `Ev ${i}`, 100, 20, '']);
+    evaluaciones.addRow([1, 'Parcial', 25, 20, 'Tema inexistente']);
+    for (let i = 2; i <= 4; i += 1) evaluaciones.addRow([i, `Ev ${i}`, 25, 20, '']);
     const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
 
     const { errores } = await excelService.parsearProgramacionExcel(buffer);

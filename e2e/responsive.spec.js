@@ -131,6 +131,19 @@ test.describe('Móvil (390 × 844)', () => {
     await expect(page.getByRole('button', { name: 'Enviar' })).toBeVisible();
     await sinDesbordeHorizontal(page);
 
+    const scrollInterno = await page.getByRole('log', { name: 'Mensajes de la tutoría' }).evaluate((nodo) => {
+      const estilos = getComputedStyle(nodo);
+      return { overflowY: estilos.overflowY, maxHeight: estilos.maxHeight };
+    });
+    expect(scrollInterno.overflowY).toBe('visible');
+    expect(scrollInterno.maxHeight).toBe('none');
+
+    await page.getByLabel('Escribe tu mensaje a la tutora').fill('Prueba móvil');
+    await page.getByRole('button', { name: 'Enviar' }).click();
+    await expect(page.getByText('Prueba móvil', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Escribe tu mensaje a la tutora')).toBeVisible();
+    await sinDesbordeHorizontal(page);
+
     consola.assertSinErrores();
   });
 });
@@ -166,6 +179,27 @@ test.describe('Escritorio (1280 × 800)', () => {
     await expect(nav).toBeVisible();
     await expect(nav.getByRole('link', { name: /Tutorías/ })).toContainText('1');
     await expect(nav.getByRole('link', { name: /Alertas/ })).toContainText('2');
+
+    consola.assertSinErrores();
+  });
+
+  test('muestra el botón de volver en detalle de tutoría y de materia en escritorio', async ({
+    page,
+  }) => {
+    const consola = observarConsola(page);
+    await prepararSesion(page, 'profesor');
+
+    await page.goto('/profesor/tutorias/1');
+    const volverTutoria = page.locator('main header').getByRole('link', { name: 'Tutorías' });
+    await expect(volverTutoria).toBeVisible();
+    await volverTutoria.click();
+    await expect(page).toHaveURL(/\/profesor\/tutorias$/);
+
+    await page.goto('/profesor/materias/10');
+    const volverMateria = page.locator('main header').getByRole('link', { name: 'Mis materias' });
+    await expect(volverMateria).toBeVisible();
+    await volverMateria.click();
+    await expect(page).toHaveURL(/\/profesor\/materias$/);
 
     consola.assertSinErrores();
   });

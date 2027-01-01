@@ -84,7 +84,7 @@ function programacionInicialNueva() {
         key: uid('eval'),
         id: null,
         titulo: 'Evaluación 1',
-        ponderacion: '100',
+        ponderacion: '25',
         nota_maxima: '20',
         tema_keys: [],
       },
@@ -92,11 +92,11 @@ function programacionInicialNueva() {
   }));
 }
 
-function mensajeFaltante(total) {
-  const diferencia = Math.round((100 - total) * 100) / 100;
+function mensajeFaltante(total, esperado = 100) {
+  const diferencia = Math.round((esperado - total) * 100) / 100;
   if (Math.abs(diferencia) < 0.01) return null;
-  if (diferencia > 0) return `Faltan ${diferencia} puntos para llegar a 100.`;
-  return `Sobran ${Math.abs(diferencia)} puntos: la suma debe ser 100.`;
+  if (diferencia > 0) return `Faltan ${diferencia} puntos para llegar a ${esperado}.`;
+  return `Sobran ${Math.abs(diferencia)} puntos: la suma debe ser ${esperado}.`;
 }
 
 export function EditorProgramacion({
@@ -285,7 +285,7 @@ export function EditorProgramacion({
 
   const erroresLocales = cortes ? validarProgramacion(cortes) : [];
   const totalCortes = cortes ? sumarPonderaciones(cortes, 'ponderacion_corte') : 0;
-  const faltanteCortes = mensajeFaltante(totalCortes);
+  const faltanteCortes = mensajeFaltante(totalCortes, 100);
   const guardable = erroresLocales.length === 0 && !guardar.cargando && !soloLectura;
 
   const detallesServidor = detallesDeError(guardar.error);
@@ -527,7 +527,8 @@ export function EditorProgramacion({
           const numero = corte.numero_corte;
           const estaAbierto = abierto === numero;
           const totalEvaluaciones = sumarPonderaciones(corte.evaluaciones, 'ponderacion');
-          const faltanteEvaluaciones = mensajeFaltante(totalEvaluaciones);
+          const ponderacionCorte = Number(corte.ponderacion_corte) || 0;
+          const faltanteEvaluaciones = mensajeFaltante(totalEvaluaciones, ponderacionCorte);
           const erroresCorte = erroresPorCorte.get(numero) ?? [];
 
           return (
@@ -547,7 +548,9 @@ export function EditorProgramacion({
                   </span>
                   <span className={styles.cortePonderacion}>
                     {corte.ponderacion_corte || '0'}% del curso ·{' '}
-                    {faltanteEvaluaciones ? 'evaluaciones incompletas' : 'evaluaciones al 100%'}
+                    {faltanteEvaluaciones
+                      ? 'evaluaciones incompletas'
+                      : `evaluaciones al ${corte.ponderacion_corte || '0'}%`}
                   </span>
                   <ChevronDown
                     size={20}
@@ -705,7 +708,8 @@ export function EditorProgramacion({
                       ].join(' ')}
                       aria-live="polite"
                     >
-                      Evaluaciones del corte: {Math.round(totalEvaluaciones * 100) / 100} / 100
+                      Evaluaciones del corte: {Math.round(totalEvaluaciones * 100) / 100} /
+                      {' '}{corte.ponderacion_corte || '0'}
                       {faltanteEvaluaciones ? ` · ${faltanteEvaluaciones}` : ''}
                     </p>
                     {corte.evaluaciones.length === 0 ? (
@@ -731,11 +735,11 @@ export function EditorProgramacion({
                                 disabled={soloLectura}
                               />
                               <Input
-                                label="Ponderación (%)"
+                                label="Ponderación (% final)"
                                 type="number"
                                 inputMode="decimal"
                                 min="0"
-                                max="100"
+                                max={corte.ponderacion_corte || '100'}
                                 step="0.01"
                                 value={evaluacion.ponderacion}
                                 onChange={(evento) =>
@@ -746,7 +750,9 @@ export function EditorProgramacion({
                                 error={
                                   !(Number(evaluacion.ponderacion) > 0)
                                     ? 'Debe ser mayor que 0.'
-                                    : undefined
+                                    : Number(evaluacion.ponderacion) > ponderacionCorte + 0.01
+                                      ? `No puede superar la ponderación del corte (${ponderacionCorte}%).`
+                                      : undefined
                                 }
                                 disabled={soloLectura}
                               />

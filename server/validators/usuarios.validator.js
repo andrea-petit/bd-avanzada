@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const rolEnum = z.enum(['admin', 'profesor', 'estudiante']);
-const estadoEnum = z.enum(['pendiente', 'activo']);
+const estadoEnum = z.enum(['pendiente', 'activo', 'inactivo']);
 
 export const listarUsuariosQuerySchema = z.object({
   rol: rolEnum.optional(),

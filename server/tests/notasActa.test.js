@@ -43,14 +43,14 @@ describe('Parser del acta provisional de notas (4 cortes)', () => {
         actividades: corte.actividades.map((actividad) => [
           actividad.titulo,
           actividad.peso_final,
-          actividad.ponderacion_corte_pct,
+          actividad.ponderacion_final_pct,
         ]),
       })),
       [
-        { numero: 1, ponderacion: 25, actividades: [['ICD', 0.05, 20], ['T', 0.05, 20], ['EE', 0.15, 60]] },
-        { numero: 2, ponderacion: 25, actividades: [['EP', 0.15, 60], ['INF.', 0.1, 40]] },
-        { numero: 3, ponderacion: 25, actividades: [['EE', 0.15, 60], ['INF', 0.1, 40]] },
-        { numero: 4, ponderacion: 25, actividades: [['PTO', 0.15, 60], ['DFSA', 0.1, 40]] },
+        { numero: 1, ponderacion: 25, actividades: [['ICD', 0.05, 5], ['T', 0.05, 5], ['EE', 0.15, 15]] },
+        { numero: 2, ponderacion: 25, actividades: [['EP', 0.15, 15], ['INF.', 0.1, 10]] },
+        { numero: 3, ponderacion: 25, actividades: [['EE', 0.15, 15], ['INF', 0.1, 10]] },
+        { numero: 4, ponderacion: 25, actividades: [['PTO', 0.15, 15], ['DFSA', 0.1, 10]] },
       ],
     );
 
@@ -94,7 +94,7 @@ describe('Parser del acta provisional de notas (4 cortes)', () => {
     assert.equal(corte1.actividades.length, 4);
     assert.equal(corte1.actividades[3].titulo, 'PARTICIPACION');
     assert.equal(corte1.actividades[3].peso_final, 0.05);
-    assert.equal(corte1.actividades[3].ponderacion_corte_pct, 20);
+    assert.equal(corte1.actividades[3].ponderacion_final_pct, 5);
     assert.equal(corte1.actividades[3].notas.length, 1);
     assert.ok(
       resultado.filas[0].notas.some(

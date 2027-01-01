@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/layout/PageHeader.jsx';
 import { Alert } from '../../components/ui/Alert.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { ErrorState } from '../../components/ui/ErrorState.jsx';
 import { Input } from '../../components/ui/Input.jsx';
@@ -23,7 +24,7 @@ import { esCorreo, validarPassword } from '../../services/validaciones.js';
 import estilos from '../../styles/paginas.module.css';
 
 const ROLES = new Set(['admin', 'profesor', 'estudiante']);
-const ESTADOS = new Set(['activo', 'pendiente']);
+const ESTADOS = new Set(['activo', 'pendiente', 'inactivo']);
 
 const VALORES_INICIALES = {
   cedula: '',
@@ -80,6 +81,13 @@ export function Usuarios() {
   const [guardando, setGuardando] = useState(false);
   const [mostrarPassword, setMostrarPassword] = useState(false);
 
+  const [confirmarRevertir, setConfirmarRevertir] = useState(false);
+  const [cambiosPendientes, setCambiosPendientes] = useState(null);
+  const [usuarioAccion, setUsuarioAccion] = useState(null);
+  const [tipoAccion, setTipoAccion] = useState(null);
+  const [procesandoAccion, setProcesandoAccion] = useState(false);
+  const [errorAccion, setErrorAccion] = useState(null);
+
   const esPropio = modo === 'editar' && editado && usuarioActual?.id === editado.id;
   const esEstudianteEditado = modo === 'editar' && editado?.rol === 'estudiante';
   const rolBloqueado = esPropio || esEstudianteEditado;
@@ -129,6 +137,24 @@ export function Usuarios() {
     setValores((previos) => ({ ...previos, [campo]: valor }));
   }
 
+  async function ejecutarActualizacion(cambios) {
+    setGuardando(true);
+    setErrorServidor(null);
+    try {
+      await api.usuarios.actualizar(editado.id, cambios);
+      setModalAbierto(false);
+      setConfirmarRevertir(false);
+      setCambiosPendientes(null);
+      notificar('Usuario actualizado.');
+      recargar();
+    } catch (err) {
+      setErrorServidor(err);
+      setErrores(erroresDeCampos(err));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   async function guardar(evento) {
     evento.preventDefault();
     if (guardando) return;
@@ -136,10 +162,10 @@ export function Usuarios() {
     setErrores(locales);
     if (Object.keys(locales).length > 0) return;
 
-    setGuardando(true);
-    setErrorServidor(null);
-    try {
-      if (modo === 'crear') {
+    if (modo === 'crear') {
+      setGuardando(true);
+      setErrorServidor(null);
+      try {
         const estado = valores.estado;
         await api.usuarios.crear({
           cedula: valores.cedula.trim(),
@@ -154,32 +180,68 @@ export function Usuarios() {
             ? 'Usuario creado. Ya puede iniciar sesión con su cédula o correo.'
             : 'Usuario creado como pendiente. Podrá iniciar sesión cuando lo actives.',
         );
-      } else {
-        const cambios = {};
-        if (valores.cedula.trim() !== editado.cedula) cambios.cedula = valores.cedula.trim();
-        if (valores.nombre.trim() !== editado.nombre) cambios.nombre = valores.nombre.trim();
-        if (valores.correo.trim().toLowerCase() !== (editado.correo ?? '').toLowerCase()) {
-          cambios.correo = valores.correo.trim().toLowerCase();
-        }
-        if (valores.password) cambios.password = valores.password;
-        if (!esPropio) {
-          if (!esEstudianteEditado && valores.rol !== editado.rol) cambios.rol = valores.rol;
-          if (valores.estado !== editado.estado) cambios.estado = valores.estado;
-        }
-        if (Object.keys(cambios).length === 0) {
-          setModalAbierto(false);
-          return;
-        }
-        await api.usuarios.actualizar(editado.id, cambios);
-        notificar('Usuario actualizado.');
+        setModalAbierto(false);
+        recargar();
+      } catch (err) {
+        setErrorServidor(err);
+        setErrores(erroresDeCampos(err));
+      } finally {
+        setGuardando(false);
       }
+      return;
+    }
+
+    const cambios = {};
+    if (valores.cedula.trim() !== editado.cedula) cambios.cedula = valores.cedula.trim();
+    if (valores.nombre.trim() !== editado.nombre) cambios.nombre = valores.nombre.trim();
+    if (valores.correo.trim().toLowerCase() !== (editado.correo ?? '').toLowerCase()) {
+      cambios.correo = valores.correo.trim().toLowerCase();
+    }
+    if (valores.password) cambios.password = valores.password;
+    if (!esPropio) {
+      if (!esEstudianteEditado && valores.rol !== editado.rol) cambios.rol = valores.rol;
+      if (valores.estado !== editado.estado) cambios.estado = valores.estado;
+    }
+    if (Object.keys(cambios).length === 0) {
       setModalAbierto(false);
+      return;
+    }
+
+    if (cambios.rol === 'estudiante' && editado.rol !== 'estudiante') {
+      setCambiosPendientes(cambios);
+      setErrorServidor(null);
+      setConfirmarRevertir(true);
+      return;
+    }
+
+    await ejecutarActualizacion(cambios);
+  }
+
+  function abrirAccionUsuario(usuario, accion) {
+    setUsuarioAccion(usuario);
+    setTipoAccion(accion);
+    setErrorAccion(null);
+  }
+
+  async function confirmarAccionUsuario() {
+    if (!usuarioAccion || procesandoAccion) return;
+    setProcesandoAccion(true);
+    setErrorAccion(null);
+    try {
+      if (tipoAccion === 'reactivar') {
+        await api.usuarios.actualizar(usuarioAccion.id, { estado: 'activo' });
+        notificar('Usuario reactivado.');
+      } else {
+        await api.usuarios.eliminar(usuarioAccion.id);
+        notificar('Usuario inactivado.');
+      }
+      setUsuarioAccion(null);
+      setTipoAccion(null);
       recargar();
     } catch (err) {
-      setErrorServidor(err);
-      setErrores(erroresDeCampos(err));
+      setErrorAccion(err);
     } finally {
-      setGuardando(false);
+      setProcesandoAccion(false);
     }
   }
 
@@ -209,6 +271,8 @@ export function Usuarios() {
       return <Badge tono={estado.tono}>{estado.texto}</Badge>;
     }
     if (clave === 'acciones') {
+      const esPropioFila = usuarioActual?.id === fila.id;
+      const inactivo = fila.estado === 'inactivo';
       return (
         <span className={estilos.tablaAcciones}>
           <Button
@@ -219,6 +283,17 @@ export function Usuarios() {
             onClick={() => abrirEditar(fila)}
           >
             Editar
+          </Button>
+          <Button
+            variante="secondary"
+            tamano="sm"
+            aria-label={
+              inactivo ? `Reactivar a ${fila.nombre}` : `Inactivar a ${fila.nombre}`
+            }
+            onClick={() => abrirAccionUsuario(fila, inactivo ? 'reactivar' : 'inactivar')}
+            disabled={esPropioFila}
+          >
+            {inactivo ? 'Reactivar' : 'Inactivar'}
           </Button>
         </span>
       );
@@ -262,6 +337,7 @@ export function Usuarios() {
             <option value="">Todos</option>
             <option value="activo">Activo</option>
             <option value="pendiente">Pendiente de registro</option>
+            <option value="inactivo">Inactivo</option>
           </Select>
         </div>
       </div>
@@ -405,10 +481,19 @@ export function Usuarios() {
                   : 'Los estudiantes se crean al inscribirlos en una materia.'
             }
           >
-            {esEstudianteEditado && <option value="estudiante">Estudiante</option>}
+            {(esEstudianteEditado || modo === 'editar') && (
+              <option value="estudiante">Estudiante</option>
+            )}
             <option value="admin">Administrador</option>
             <option value="profesor">Profesor</option>
           </Select>
+
+          {modo === 'editar' && !esEstudianteEditado && valores.rol === 'estudiante' && (
+            <Alert tono="aviso" titulo="Vas a cambiar el rol a estudiante.">
+              El usuario perderá acceso a las funciones de gestión. Se pedirá confirmación antes de
+              guardar.
+            </Alert>
+          )}
 
           <Select
             label="Estado"
@@ -419,6 +504,7 @@ export function Usuarios() {
           >
             <option value="activo">Activo</option>
             <option value="pendiente">Pendiente de registro</option>
+            {modo === 'editar' && <option value="inactivo">Inactivo</option>}
           </Select>
 
           <div className={estilos.modalPie}>
@@ -435,6 +521,66 @@ export function Usuarios() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        abierto={confirmarRevertir}
+        titulo="¿Volver a estudiante?"
+        textoConfirmar="Volver a estudiante"
+        textoCancelar="Cancelar"
+        variante="peligro"
+        cargando={guardando}
+        onConfirmar={() => cambiosPendientes && ejecutarActualizacion(cambiosPendientes)}
+        onCerrar={() => {
+          if (guardando) return;
+          setConfirmarRevertir(false);
+          setCambiosPendientes(null);
+        }}
+      >
+        <div className="pila">
+          <p>
+            El usuario pasará a tener rol estudiante y perderá el acceso a las funciones de
+            gestión.
+          </p>
+          {errorServidor && (
+            <Alert tono="peligro" titulo="No pudimos cambiar el rol.">
+              {mensajeDeError(errorServidor)}
+            </Alert>
+          )}
+        </div>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        abierto={Boolean(usuarioAccion)}
+        titulo={
+          tipoAccion === 'reactivar'
+            ? `¿Reactivar a ${usuarioAccion?.nombre}?`
+            : `¿Inactivar a ${usuarioAccion?.nombre}?`
+        }
+        textoConfirmar={tipoAccion === 'reactivar' ? 'Reactivar usuario' : 'Inactivar usuario'}
+        textoCancelar="Cancelar"
+        variante={tipoAccion === 'reactivar' ? 'primary' : 'peligro'}
+        cargando={procesandoAccion}
+        onConfirmar={confirmarAccionUsuario}
+        onCerrar={() => {
+          if (procesandoAccion) return;
+          setUsuarioAccion(null);
+          setTipoAccion(null);
+          setErrorAccion(null);
+        }}
+      >
+        <div className="pila">
+          <p>
+            {tipoAccion === 'reactivar'
+              ? 'El usuario podrá volver a iniciar sesión con sus credenciales.'
+              : 'El usuario no podrá iniciar sesión, pero su historial académico se conserva.'}
+          </p>
+          {errorAccion && (
+            <Alert tono="peligro" titulo="No pudimos completar la acción.">
+              {mensajeDeError(errorAccion)}
+            </Alert>
+          )}
+        </div>
+      </ConfirmDialog>
     </div>
   );
 }

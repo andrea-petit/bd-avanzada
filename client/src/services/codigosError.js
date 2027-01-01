@@ -53,6 +53,9 @@ export const MENSAJES_ERROR = {
   ALERTA_NO_ENCONTRADA: 'No encontramos esta alerta.',
   USUARIO_NO_ENCONTRADO: 'No encontramos este usuario.',
   ESTUDIANTE_NO_ENCONTRADO: 'No encontramos este estudiante.',
+  NO_PUEDE_INACTIVARSE: 'No puedes inactivar tu propia cuenta.',
+  ULTIMO_ADMIN: 'No puedes inactivar ni cambiar de rol al último administrador activo.',
+  PROFESOR_CON_MATERIAS: 'Reasigna las materias de este profesor antes de cambiarlo a estudiante.',
 
   // Conflictos e integridad
   CONFLICTO: 'Ya existe un registro con esos datos.',

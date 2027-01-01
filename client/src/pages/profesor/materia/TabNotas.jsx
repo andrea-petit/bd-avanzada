@@ -83,6 +83,7 @@ export function TabNotas({ materia }) {
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState(null);
   const [descargando, setDescargando] = useState(false);
+  const [descargandoPdf, setDescargandoPdf] = useState(false);
 
   const [modalImportar, setModalImportar] = useState(false);
   const [archivo, setArchivo] = useState(null);
@@ -229,6 +230,18 @@ export function TabNotas({ materia }) {
       notificar(mensajeDeError(err), { tono: 'error' });
     } finally {
       setDescargando(false);
+    }
+  }
+
+  async function descargarPdf() {
+    if (!corteActivo) return;
+    setDescargandoPdf(true);
+    try {
+      await api.notas.descargarPdf(materia.id, corteActivo.id);
+    } catch (err) {
+      notificar(mensajeDeError(err), { tono: 'error' });
+    } finally {
+      setDescargandoPdf(false);
     }
   }
 
@@ -390,6 +403,14 @@ export function TabNotas({ materia }) {
           cargando={descargando}
         >
           Descargar plantilla
+        </Button>
+        <Button
+          variante="secondary"
+          iconoIzquierda={Download}
+          onClick={descargarPdf}
+          cargando={descargandoPdf}
+        >
+          Descargar PDF
         </Button>
         <Button variante="secondary" iconoIzquierda={Upload} onClick={abrirImportar}>
           Importar Excel

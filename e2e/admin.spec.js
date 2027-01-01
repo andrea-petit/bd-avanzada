@@ -149,6 +149,60 @@ test.describe('Admin: usuarios', () => {
     consola.assertSinErrores();
   });
 
+  test('inactiva y reactiva un usuario con confirmación', async ({ page }) => {
+    const consola = observarConsola(page);
+    const db = await prepararSesion(page, 'admin');
+    await page.goto('/admin/usuarios');
+
+    await page.getByRole('button', { name: 'Inactivar a Jorge Salazar' }).click();
+    const dialogoInactivar = page.getByRole('dialog', { name: '¿Inactivar a Jorge Salazar?' });
+    await expect(dialogoInactivar).toBeVisible();
+    await dialogoInactivar.getByRole('button', { name: 'Inactivar usuario' }).click();
+
+    await expect(page.getByText('Usuario inactivado.')).toBeVisible();
+    await expect(dialogoInactivar).toBeHidden();
+    const fila = page
+      .getByRole('region', { name: 'Usuarios del sistema' })
+      .getByRole('row', { name: /Jorge Salazar/ });
+    await expect(fila).toContainText('Inactivo');
+    expect(db.usuarios.find((usuario) => usuario.id === 4).estado).toBe('inactivo');
+
+    await page.getByRole('button', { name: 'Reactivar a Jorge Salazar' }).click();
+    const dialogoReactivar = page.getByRole('dialog', { name: '¿Reactivar a Jorge Salazar?' });
+    await dialogoReactivar.getByRole('button', { name: 'Reactivar usuario' }).click();
+
+    await expect(page.getByText('Usuario reactivado.')).toBeVisible();
+    await expect(fila).toContainText('Activo');
+    expect(db.usuarios.find((usuario) => usuario.id === 4).estado).toBe('activo');
+
+    consola.assertSinErrores();
+  });
+
+  test('revierte un profesor a estudiante con confirmación explícita', async ({ page }) => {
+    const consola = observarConsola(page);
+    const db = await prepararSesion(page, 'admin');
+    await page.goto('/admin/usuarios');
+
+    await page.getByRole('button', { name: 'Editar a Laura Gómez' }).click();
+    const dialogo = page.getByRole('dialog', { name: 'Editar usuario' });
+    await dialogo.getByLabel('Rol', { exact: true }).selectOption('estudiante');
+    await expect(dialogo.getByText('Vas a cambiar el rol a estudiante.')).toBeVisible();
+    await dialogo.getByRole('button', { name: 'Guardar cambios' }).click();
+
+    const confirmar = page.getByRole('dialog', { name: '¿Volver a estudiante?' });
+    await expect(confirmar).toBeVisible();
+    await confirmar.getByRole('button', { name: 'Volver a estudiante' }).click();
+
+    await expect(page.getByText('Usuario actualizado.')).toBeVisible();
+    const fila = page
+      .getByRole('region', { name: 'Usuarios del sistema' })
+      .getByRole('row', { name: /Laura Gómez/ });
+    await expect(fila).toContainText('Estudiante');
+    expect(db.usuarios.find((usuario) => usuario.id === 2).rol).toBe('estudiante');
+
+    consola.assertSinErrores();
+  });
+
   test('muestra error de carga y permite reintentar', async ({ page }) => {
     const db = await prepararSesion(page, 'admin');
     db.opciones.fallos['GET /usuarios'] = {

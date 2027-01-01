@@ -7,6 +7,7 @@ import { generarToken } from './helpers/authToken.js';
 
 const { default: app } = await import('../app.js');
 const { default: usuariosModel } = await import('../models/usuarios.model.js');
+const { default: materiasModel } = await import('../models/materias.model.js');
 
 const adminToken = generarToken({ id: 1, rol: 'admin', cedula: '1000' });
 const profesorToken = generarToken({ id: 2, rol: 'profesor', cedula: '2000' });
@@ -147,5 +148,160 @@ describe('Usuarios (admin)', () => {
 
     assert.equal(res.status, 404);
     assert.equal(res.body.error.code, 'USUARIO_NO_ENCONTRADO');
+  });
+
+  it('admin inactiva un usuario con DELETE sin borrar su historial', async () => {
+    mock.method(usuariosModel, 'buscarPorId', async (id) => ({
+      id,
+      cedula: '5555555555',
+      nombre: 'Profesor Nuevo',
+      correo: 'profe@correo.com',
+      rol: 'profesor',
+      estado: 'activo',
+    }));
+    let campos;
+    mock.method(usuariosModel, 'actualizar', async (id, cambios) => {
+      campos = cambios;
+      return {
+        id,
+        cedula: '5555555555',
+        nombre: 'Profesor Nuevo',
+        correo: 'profe@correo.com',
+        rol: 'profesor',
+        estado: cambios.estado,
+      };
+    });
+
+    const res = await request(app)
+      .delete('/api/usuarios/10')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(campos, { estado: 'inactivo' });
+    assert.equal(res.body.data.estado, 'inactivo');
+  });
+
+  it('admin puede reactivar un usuario inactivo por PATCH', async () => {
+    mock.method(usuariosModel, 'buscarPorId', async (id) => ({
+      id,
+      cedula: '5555555555',
+      nombre: 'Profesor Nuevo',
+      correo: 'profe@correo.com',
+      rol: 'profesor',
+      estado: 'inactivo',
+    }));
+    let campos;
+    mock.method(usuariosModel, 'actualizar', async (id, cambios) => {
+      campos = cambios;
+      return {
+        id,
+        cedula: '5555555555',
+        nombre: 'Profesor Nuevo',
+        correo: 'profe@correo.com',
+        rol: 'profesor',
+        estado: 'activo',
+      };
+    });
+
+    const res = await request(app)
+      .patch('/api/usuarios/10')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ estado: 'activo' });
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(campos, { estado: 'activo' });
+    assert.equal(res.body.data.estado, 'activo');
+  });
+
+  it('no permite autoinactivarse ni dejar el sistema sin administradores activos', async () => {
+    mock.method(usuariosModel, 'buscarPorId', async (id) => ({
+      id,
+      cedula: '1000',
+      nombre: 'Admin Actual',
+      correo: 'admin@correo.com',
+      rol: 'admin',
+      estado: 'activo',
+    }));
+
+    const resPropio = await request(app)
+      .delete('/api/usuarios/1')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(resPropio.status, 400);
+    assert.equal(resPropio.body.error.code, 'NO_PUEDE_INACTIVARSE');
+
+    mock.method(usuariosModel, 'listar', async () => [
+      { id: 10, rol: 'admin', estado: 'activo' },
+    ]);
+    const resUltimo = await request(app)
+      .delete('/api/usuarios/10')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(resUltimo.status, 409);
+    assert.equal(resUltimo.body.error.code, 'ULTIMO_ADMIN');
+  });
+
+  it('permite revertir un profesor a estudiante si no tiene materias asignadas', async () => {
+    mock.method(usuariosModel, 'buscarPorId', async (id) => ({
+      id,
+      cedula: '5555555555',
+      nombre: 'Ex Profesor',
+      correo: 'ex@correo.com',
+      rol: 'profesor',
+      estado: 'activo',
+    }));
+    mock.method(materiasModel, 'listarPorProfesor', async () => []);
+    let campos;
+    mock.method(usuariosModel, 'actualizar', async (id, cambios) => {
+      campos = cambios;
+      return {
+        id,
+        cedula: '5555555555',
+        nombre: 'Ex Profesor',
+        correo: 'ex@correo.com',
+        rol: 'estudiante',
+        estado: 'activo',
+      };
+    });
+
+    const res = await request(app)
+      .patch('/api/usuarios/10')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ rol: 'estudiante' });
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(campos, { rol: 'estudiante' });
+    assert.equal(res.body.data.rol, 'estudiante');
+  });
+
+  it('bloquea revertir a estudiante si el profesor tiene materias asignadas', async () => {
+    mock.method(usuariosModel, 'buscarPorId', async (id) => ({
+      id,
+      cedula: '5555555555',
+      nombre: 'Profesor Con Materias',
+      correo: 'profe@correo.com',
+      rol: 'profesor',
+      estado: 'activo',
+    }));
+    mock.method(materiasModel, 'listarPorProfesor', async () => [{ id: 1, nombre: 'MAT101' }]);
+
+    const res = await request(app)
+      .patch('/api/usuarios/10')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ rol: 'estudiante' });
+
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.code, 'PROFESOR_CON_MATERIAS');
+  });
+
+  it('valida el filtro estado=inactivo', async () => {
+    let filtrosRecibidos;
+    mock.method(usuariosModel, 'listar', async (filtros) => {
+      filtrosRecibidos = filtros;
+      return [];
+    });
+    const res = await request(app)
+      .get('/api/usuarios?estado=inactivo')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(filtrosRecibidos, { estado: 'inactivo' });
   });
 });

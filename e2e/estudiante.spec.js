@@ -55,7 +55,7 @@ test.describe('Estudiante: panel y materias', () => {
     await expect(corte1).toBeVisible();
     await expect(corte1).toContainText('Parcial 1');
     await expect(corte1).toContainText('8,50');
-    await expect(corte1).toContainText('100%');
+    await expect(corte1).toContainText('25%');
 
     await expect(page.getByText('Sin notas todavía')).toHaveCount(3);
     await expect(page.getByText('Sin calificar').first()).toBeVisible();

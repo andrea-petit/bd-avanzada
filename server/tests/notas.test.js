@@ -56,7 +56,7 @@ function mockGuardarNotas() {
   const tx = mockTransaccion();
   mock.method(notasModel, 'buscarCortePorMateria', async () => corteBase);
   mock.method(notasModel, 'buscarEvaluacionesPorCorte', async () => [
-    { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 },
+    { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 },
   ]);
   mock.method(notasModel, 'listarInscripcionesPorMateria', async () => [
     { inscripcion_id: 20, estudiante_id: 10, cedula: '999', nombre: 'Luis', estado: 'activo' },
@@ -208,9 +208,9 @@ describe('Notas por corte', () => {
     mock.method(materiasModel, 'buscarPorId', async () => materiaBase);
     mock.method(notasModel, 'buscarCortePorMateria', async () => corteBase);
     mock.method(notasModel, 'buscarEvaluacionesPorCorte', async () => [
-      { id: 201, corte_id: 11, titulo: 'E1', ponderacion: 30, nota_maxima: 20 },
-      { id: 202, corte_id: 11, titulo: 'E2', ponderacion: 30, nota_maxima: 20 },
-      { id: 203, corte_id: 11, titulo: 'E3', ponderacion: 40, nota_maxima: 20 },
+      { id: 201, corte_id: 11, titulo: 'E1', ponderacion: 7.5, nota_maxima: 20 },
+      { id: 202, corte_id: 11, titulo: 'E2', ponderacion: 7.5, nota_maxima: 20 },
+      { id: 203, corte_id: 11, titulo: 'E3', ponderacion: 10, nota_maxima: 20 },
     ]);
     mock.method(notasModel, 'listarInscripcionesPorMateria', async () => [
       { inscripcion_id: 20, estudiante_id: 10, cedula: '111', nombre: 'Ana', estado: 'activo' },
@@ -266,8 +266,8 @@ describe('Notas por corte', () => {
       { id: 12, materia_id: 1, numero_corte: 2, nombre_corte: 'Corte 2', ponderacion_corte: 25 },
     ]);
     mock.method(programacionModel, 'buscarEvaluacionesPorMateria', async () => [
-      { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 100, nota_maxima: 20 },
-      { id: 202, corte_id: 12, titulo: 'Parcial 2', ponderacion: 100, nota_maxima: 20 },
+      { id: 201, corte_id: 11, titulo: 'Parcial', ponderacion: 25, nota_maxima: 20 },
+      { id: 202, corte_id: 12, titulo: 'Parcial 2', ponderacion: 25, nota_maxima: 20 },
     ]);
     mock.method(notasModel, 'listarCalificacionesPorInscripcion', async () => [
       { inscripcion_id: 20, evaluacion_id: 201, calificacion_obtenida: 16 },

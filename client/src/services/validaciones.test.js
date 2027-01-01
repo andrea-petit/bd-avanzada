@@ -14,7 +14,7 @@ function corte(numero, ponderacion = 25, extra = {}) {
     nombre_corte: `Corte ${numero}`,
     ponderacion_corte: ponderacion,
     temas: [{ orden: 1, titulo: 'Tema' }],
-    evaluaciones: [{ titulo: 'Evaluación', ponderacion: 100, nota_maxima: 20 }],
+    evaluaciones: [{ titulo: 'Evaluación', ponderacion: 25, nota_maxima: 20 }],
     ...extra,
   };
 }
@@ -86,14 +86,16 @@ describe('validaciones', () => {
       );
     });
 
-    it('rechaza corte sin evaluaciones, ponderación de evaluaciones distinta de 100 y nota máxima inválida', () => {
+    it('rechaza corte sin evaluaciones, suma distinta a la del corte, evaluación mayor al corte y nota máxima inválida', () => {
       const cortes = [1, 2, 3, 4].map((n) => corte(n));
       cortes[0].evaluaciones = [];
-      cortes[1].evaluaciones = [{ titulo: 'Parcial', ponderacion: 50, nota_maxima: 0 }];
+      cortes[1].evaluaciones = [{ titulo: 'Parcial', ponderacion: 20, nota_maxima: 0 }];
+      cortes[2].evaluaciones = [{ titulo: 'Parcial', ponderacion: 30, nota_maxima: 20 }];
       const errores = validarProgramacion(cortes);
       const mensajes = errores.map((e) => e.mensaje);
       expect(mensajes.some((m) => m.includes('al menos una evaluación'))).toBe(true);
-      expect(mensajes.some((m) => m.includes('deben sumar 100'))).toBe(true);
+      expect(mensajes.some((m) => m.includes('deben sumar 25'))).toBe(true);
+      expect(mensajes.some((m) => m.includes('no puede superar la ponderación del corte'))).toBe(true);
       expect(mensajes.some((m) => m.includes('nota máxima debe ser mayor'))).toBe(true);
     });
 

@@ -22,5 +22,6 @@ router.patch(
   validate({ params: idParamSchema, body: actualizarUsuarioSchema }),
   ctrl.actualizar,
 );
+router.delete('/:id', validate({ params: idParamSchema }), ctrl.eliminar);
 
 export default router;

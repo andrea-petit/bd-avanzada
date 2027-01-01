@@ -34,6 +34,14 @@ router.get(
   ctrl.descargarPlantillaNotas,
 );
 
+router.get(
+  '/:id/cortes/:corteId/notas.pdf',
+  auth,
+  requireRol('admin', 'profesor'),
+  validate({ params: corteParamsSchema }),
+  ctrl.descargarPdfNotas,
+);
+
 router.post(
   '/:id/cortes/:corteId/importar/notas',
   auth,

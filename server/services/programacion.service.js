@@ -56,15 +56,16 @@ function validarProgramacion(programacion) {
       });
     }
 
+    const ponderacionCorte = Number(corte.ponderacion_corte || 0);
     const evaluaciones = corte.evaluaciones ?? [];
     const sumaEvaluaciones = evaluaciones.reduce(
       (acc, evaluacion) => acc + Number(evaluacion.ponderacion || 0),
       0,
     );
-    if (!sumaCasiIgual(sumaEvaluaciones, 100)) {
+    if (evaluaciones.length > 0 && !sumaCasiIgual(sumaEvaluaciones, ponderacionCorte)) {
       errores.push({
         path: `cortes[${indiceCorte}].evaluaciones.ponderacion`,
-        message: `Las evaluaciones del corte ${corte.numero_corte} deben sumar 100 (actual: ${sumaEvaluaciones})`,
+        message: `Las evaluaciones del corte ${corte.numero_corte} deben sumar ${ponderacionCorte} (actual: ${sumaEvaluaciones})`,
       });
     }
 
@@ -79,6 +80,11 @@ function validarProgramacion(programacion) {
         errores.push({
           path: `cortes[${indiceCorte}].evaluaciones[${indiceEval}].ponderacion`,
           message: 'ponderacion debe ser mayor que 0',
+        });
+      } else if (Number(evaluacion.ponderacion) > ponderacionCorte + TOLERANCIA) {
+        errores.push({
+          path: `cortes[${indiceCorte}].evaluaciones[${indiceEval}].ponderacion`,
+          message: `Una evaluación no puede superar la ponderación del corte (${ponderacionCorte}%)`,
         });
       }
     });

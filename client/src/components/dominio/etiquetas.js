@@ -30,6 +30,7 @@ export const TIPO_ALERTA = {
 export const ESTADO_CUENTA = {
   activo: { texto: 'Activo', tono: 'ok' },
   pendiente: { texto: 'Pendiente de registro', tono: 'aviso' },
+  inactivo: { texto: 'Inactivo', tono: 'neutral' },
 };
 
 export const NIVEL_COMPRENSION = {

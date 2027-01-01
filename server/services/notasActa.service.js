@@ -221,7 +221,7 @@ function parsearActividades(sheet, filaEncabezados, cortes, hoja, errores) {
       actividades.push({
         titulo,
         peso_final: peso,
-        ponderacion_corte_pct: redondear((peso * 10000) / PONDERACION_CORTE_ACTA),
+        ponderacion_final_pct: redondear(peso * 100),
         columna_nota: c,
         notas: [],
       });

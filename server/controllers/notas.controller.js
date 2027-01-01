@@ -48,6 +48,21 @@ export async function descargarPlantillaNotas(req, res, next) {
   }
 }
 
+export async function descargarPdfNotas(req, res, next) {
+  try {
+    const { buffer, filename } = await notasService.obtenerPdfNotas(
+      Number(req.params.id),
+      Number(req.params.corteId),
+      req.user,
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function importarNotas(req, res, next) {
   try {
     const data = await notasService.importarNotasExcel(

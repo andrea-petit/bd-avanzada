@@ -5,6 +5,7 @@ import inscripcionesModel from '../models/inscripciones.model.js';
 import materiasModel from '../models/materias.model.js';
 import usuariosModel from '../models/usuarios.model.js';
 import excelService from './excel.service.js';
+import pdfNotasService from './pdfNotas.service.js';
 import notasActaService, { normalizarTitulo } from './notasActa.service.js';
 import { claveCedula } from './inscripcionesPdf.service.js';
 import riesgoService from './riesgo.service.js';
@@ -298,7 +299,7 @@ const notasService = {
   },
 
   async obtenerPlantillaNotas(materiaId, corteId, user) {
-    await obtenerMateriaGestionable(materiaId, user);
+    const materia = await obtenerMateriaGestionable(materiaId, user);
     const corte = await notasModel.buscarCortePorMateria(materiaId, corteId);
     if (!corte) {
       throw new HttpError(404, 'CORTE_NO_ENCONTRADO', 'Corte no encontrado en la materia');
@@ -314,7 +315,36 @@ const notasService = {
       evaluaciones,
       estudiantes,
       calificaciones,
+      materia,
+      corte,
     });
+  },
+
+  async obtenerPdfNotas(materiaId, corteId, user) {
+    const materia = await obtenerMateriaGestionable(materiaId, user);
+    const corte = await notasModel.buscarCortePorMateria(materiaId, corteId);
+    if (!corte) {
+      throw new HttpError(404, 'CORTE_NO_ENCONTRADO', 'Corte no encontrado en la materia');
+    }
+
+    const [evaluaciones, estudiantes, calificaciones] = await Promise.all([
+      notasModel.buscarEvaluacionesPorCorte(corteId),
+      notasModel.listarInscripcionesPorMateria(materiaId),
+      notasModel.listarCalificacionesPorCorte(materiaId, corteId),
+    ]);
+
+    const buffer = pdfNotasService.generarPdfNotas({
+      materia,
+      corte,
+      evaluaciones,
+      estudiantes,
+      calificaciones,
+    });
+    const codigo = String(materia.codigo ?? materiaId).replace(/[^a-zA-Z0-9_-]/g, '_');
+    return {
+      buffer,
+      filename: `notas-${codigo}-corte-${corte.numero_corte}.pdf`,
+    };
   },
 
   async importarNotasExcel(materiaId, corteId, archivo, user) {
@@ -612,20 +642,18 @@ const notasService = {
 
         const actividades = corteActa.actividades.map((actividad) => ({
           ...actividad,
-          ponderacionSistema: redondear2(
-            (Number(actividad.peso_final) * 10000) / ponderacionCorte,
-          ),
+          ponderacionSistema: redondear2(Number(actividad.peso_final) * 100),
         }));
         const suma = actividades.reduce(
           (total, actividad) => total + actividad.ponderacionSistema,
           0,
         );
-        if (Math.abs(suma - 100) > 0.01) {
+        if (Math.abs(suma - ponderacionCorte) > 0.01) {
           erroresEstructura.push({
             hoja: 'Acta',
             fila: 0,
             columna: `Corte ${numeroCorte}`,
-            mensaje: `Las actividades del corte ${numeroCorte} no cubren el 100% de su ponderación (${ponderacionCorte}%): suman ${redondear2(suma)}%`,
+            mensaje: `Las actividades del corte ${numeroCorte} deben sumar ${ponderacionCorte}% de la nota final (actual: ${redondear2(suma)}%)`,
           });
           continue;
         }
