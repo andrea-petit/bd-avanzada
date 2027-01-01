@@ -93,7 +93,12 @@ El servidor local usa `server/index.js`; en Vercel se expone `api/index.js`.
 
 - `npm run db:migrate` ejecuta los archivos de `db/migrations/` pendientes y registra su nombre en `public.schema_migrations`.
 - `001_endurecer_esquema.sql` endurece constraints, índices, `updated_at`, RLS y columnas de tutorías/alertas/reportes.
+- `002_usuarios_estado_inactivo.sql` agrega el estado `inactivo` para la inactivación lógica de usuarios.
+- `003_evaluaciones_ponderacion_final.sql` convierte las ponderaciones de evaluaciones a % de la nota final (cada corte suma su ponderación).
+- `004_limpiar_prefijo_cedula_estudiantes.sql` normaliza las cédulas de estudiantes importadas desde Excel/PDF.
 - `npm run db:seed` crea el administrador con `ADMIN_*` si no existe (bcrypt costo 12).
+
+> En Vercel (equipo Hobby) solo los despliegues cuyo commit autor pertenece al owner del equipo se permiten; si un colaborador hace push, el owner debe publicar un commit encima o desplegar con su propia cuenta.
 
 ### Datos de demostración (opcional)
 
