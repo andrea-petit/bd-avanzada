@@ -141,7 +141,84 @@ describe('Asistencia', () => {
     assert.equal(final.corte_id, 11);
     assert.deepEqual(tx.queries, ['BEGIN', 'COMMIT', 'BEGIN', 'COMMIT']);
     assert.equal(tx.isReleased(), true);
-    assert.deepEqual(riesgoMock.mock.calls[1].arguments, [1, [20]]);
+    assert.equal(riesgoMock.mock.callCount(), 1);
+    assert.deepEqual(riesgoMock.mock.calls[0].arguments, [1, [20]]);
+  });
+
+  it('solo recalcula riesgo de quienes tienen falta: el resto queda presente por defecto', async () => {
+    mock.method(materiasModel, 'buscarPorId', async () => materiaBase);
+    mock.method(notasModel, 'listarInscripcionesPorMateria', async () => [
+      { inscripcion_id: 20, estudiante_id: 10, cedula: '111', nombre: 'Ana', estado: 'activo' },
+      { inscripcion_id: 21, estudiante_id: 11, cedula: '222', nombre: 'Luis', estado: 'activo' },
+    ]);
+    mock.method(programacionModel, 'buscarCortesPorMateria', async () => cortesBase);
+    mockTransaccion();
+    const upsertMock = mock.method(asistenciasModel, 'upsertAsistencia', async (datos) => ({
+      id: datos.inscripcion_id,
+      ...datos,
+    }));
+    const riesgoMock = mock.method(riesgoService, 'evaluarInscripciones', async () => ({
+      tutoriasCreadas: 1,
+      alertasCreadas: 1,
+    }));
+
+    const res = await request(app)
+      .put('/api/materias/1/asistencias')
+      .set('Authorization', `Bearer ${profesorToken}`)
+      .send({
+        items: [
+          {
+            inscripcion_id: 20,
+            fecha: '2026-03-10',
+            estado: 'ausente',
+            corte_id: 11,
+            alerta_manual_asistencia: false,
+          },
+          {
+            inscripcion_id: 21,
+            fecha: '2026-03-10',
+            estado: 'presente',
+            corte_id: 11,
+            alerta_manual_asistencia: false,
+          },
+        ],
+      });
+
+    assert.equal(res.status, 200);
+    assert.equal(upsertMock.mock.callCount(), 2);
+    assert.deepEqual(riesgoMock.mock.calls[0].arguments, [1, [20]]);
+    assert.equal(res.body.data.riesgo.alertasCreadas, 1);
+  });
+
+  it('si todos quedan presentes no recalcula riesgo ni genera alertas', async () => {
+    mockBase();
+    mockTransaccion();
+    mock.method(asistenciasModel, 'upsertAsistencia', async (datos) => ({
+      id: 1,
+      ...datos,
+    }));
+    const riesgoMock = mock.method(riesgoService, 'evaluarInscripciones', async () => {
+      throw new Error('no debería evaluar riesgo si todos están presentes');
+    });
+
+    const res = await request(app)
+      .put('/api/materias/1/asistencias')
+      .set('Authorization', `Bearer ${profesorToken}`)
+      .send({
+        items: [
+          {
+            inscripcion_id: 20,
+            fecha: '2026-03-10',
+            estado: 'presente',
+            corte_id: 11,
+            alerta_manual_asistencia: false,
+          },
+        ],
+      });
+
+    assert.equal(res.status, 200);
+    assert.equal(riesgoMock.mock.callCount(), 0);
+    assert.deepEqual(res.body.data.riesgo, { tutoriasCreadas: 0, alertasCreadas: 0 });
   });
 
   it('rechaza estado inválido con 400 y detalle', async () => {

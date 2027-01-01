@@ -379,8 +379,8 @@ export function TabAsistencia({ materia }) {
       />
 
       <p className={estilos.ayuda}>
-        Los estudiantes sin registro para esta fecha aparecen como presentes. Guarda la asistencia
-        para registrar el día completo.
+        Todos los estudiantes se asumen presentes por defecto. Cambia a Ausente o Justificado
+        solo a quienes corresponda y guarda la asistencia para registrar el día.
       </p>
 
       <BarraGuardado

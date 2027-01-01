@@ -74,8 +74,23 @@ const asistenciasService = {
 
       await client.query('COMMIT');
 
-      const inscripcionIds = [...new Set(items.map((item) => Number(item.inscripcion_id)))];
-      const riesgo = await riesgoService.evaluarInscripciones(materiaId, inscripcionIds);
+      // Solo se recalcula el riesgo de estudiantes con una falta, justificación o
+      // alerta manual. Los estudiantes que quedan en el estado por defecto
+      // (presente) no deben disparar alertas al guardar la asistencia del día.
+      const inscripcionIds = [
+        ...new Set(
+          items
+            .filter(
+              (item) =>
+                item.estado !== 'presente' || Boolean(item.alerta_manual_asistencia),
+            )
+            .map((item) => Number(item.inscripcion_id)),
+        ),
+      ];
+      const riesgo =
+        inscripcionIds.length > 0
+          ? await riesgoService.evaluarInscripciones(materiaId, inscripcionIds)
+          : { tutoriasCreadas: 0, alertasCreadas: 0 };
 
       return {
         actualizadas: guardadas.length,
@@ -244,7 +259,9 @@ const asistenciasService = {
           inscripcionesPorCedula.set(fila.cedula, inscripcionId);
         }
 
-        inscripcionesAfectadas.add(inscripcionId);
+        if (fila.estado !== 'presente' || Boolean(fila.alerta_manual_asistencia)) {
+          inscripcionesAfectadas.add(inscripcionId);
+        }
 
         const corte =
           fila.numero_corte !== null && fila.numero_corte !== undefined
@@ -266,9 +283,11 @@ const asistenciasService = {
 
       await client.query('COMMIT');
 
-      const riesgo = await riesgoService.evaluarInscripciones(materiaId, [
-        ...inscripcionesAfectadas,
-      ]);
+      const idsAfectados = [...inscripcionesAfectadas];
+      const riesgo =
+        idsAfectados.length > 0
+          ? await riesgoService.evaluarInscripciones(materiaId, idsAfectados)
+          : { tutoriasCreadas: 0, alertasCreadas: 0 };
 
       return {
         filasProcesadas: filas.length,
